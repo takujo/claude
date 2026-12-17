@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>株式チャート一覧</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Gothic ProN',sans-serif;background:#0a0e17;color:#e0e0e0;min-height:100vh}
+.hdr{background:#111827;border-bottom:1px solid #1f2937;padding:10px 16px;position:sticky;top:0;z-index:100}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.logo{font-size:17px;font-weight:700;color:#f0f0f0}
+.ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.di{color:#9ca3af;font-size:11px}
+.btn{padding:5px 10px;border-radius:5px;border:1px solid #374151;background:#1f2937;color:#e0e0e0;cursor:pointer;font-size:11px}.btn:hover{background:#374151}
+.tabs{display:flex;border-radius:7px;overflow:hidden;border:1px solid #374151;flex-wrap:wrap}
+.tab{padding:5px 12px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:#1f2937;color:#9ca3af;transition:.2s;white-space:nowrap}
+.tab:hover{background:#374151}
+.tab.active{color:#fff}
+.sb{display:flex;gap:14px;margin-top:5px;font-size:11px;color:#9ca3af;flex-wrap:wrap;align-items:center}
+.sb .c{font-weight:700;color:#f0f0f0;font-size:13px}
+.fr{display:flex;gap:5px;align-items:center;margin-top:5px;flex-wrap:wrap}
+.fr select,.fr input{padding:3px 7px;border-radius:4px;border:1px solid #374151;background:#1f2937;color:#e0e0e0;font-size:11px}
+.fr input{width:160px}
+.sec{margin:0 10px 14px}
+.sec-hdr{display:flex;align-items:center;gap:10px;padding:8px 4px 5px;border-bottom:2px solid #1f2937;margin-bottom:8px}
+.sec-title{font-size:15px;font-weight:700}
+.sec-count{font-size:11px;color:#6b7280;font-weight:600}
+.sec-status{font-size:10px;color:#4b5563;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:10px;padding:4px 0 10px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:9px;overflow:hidden;cursor:pointer;contain:layout style paint}
+.card:hover{border-color:#3b82f6;box-shadow:0 3px 14px rgba(59,130,246,.12)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;padding:8px 11px 2px}
+.sl{flex:1;min-width:0}
+.sc{font-size:11px;font-weight:700;color:#3b82f6}
+.sn{font-size:14px;font-weight:700;margin-top:1px;color:#f0f0f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.si{font-size:10px;color:#9ca3af;margin-top:1px;overflow:hidden;text-overflow:ellipsis;max-height:2.6em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pi{text-align:right;flex-shrink:0;margin-left:6px}
+.cp{font-size:16px;font-weight:700}
+.pu{color:#ef4444}.pd{color:#3b82f6}.pf{color:#9ca3af}
+.pc{font-size:10px;margin-top:1px}
+.mr{display:flex;padding:2px 11px}
+.m{flex:1;padding:3px 0;text-align:center;border-right:1px solid #1f2937}
+.m:last-child{border-right:none}
+.ml{font-size:8px;color:#6b7280;letter-spacing:.3px}
+.mv{font-size:12px;font-weight:700;color:#e0e0e0}
+.cc{padding:2px 5px 4px;height:175px}.cc canvas{width:100%;height:100%}
+.cf{display:flex;justify-content:space-between;padding:2px 11px 5px;font-size:9px;color:#6b7280;border-top:1px solid #1f2937}
+.nw{padding:2px 11px 5px;font-size:9px;color:#6b7280;border-top:1px solid #1f2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nw .nd{color:#4b5563;margin-right:4px}.nw .nt{color:#9ca3af}
+.badge{display:inline-block;padding:0 4px;border-radius:3px;font-size:8px;font-weight:600;margin-left:4px}
+.bp{background:#7c3aed22;color:#a78bfa;border:1px solid #7c3aed44}
+.bs{background:#05966922;color:#34d399;border:1px solid #05966944}
+.bg{background:#d9770622;color:#fb923c;border:1px solid #d9770644}
+.ov{position:fixed;inset:0;background:rgba(10,14,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+.sp{width:40px;height:40px;border:3px solid #1f2937;border-top-color:#3b82f6;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lt{margin-top:12px;color:#9ca3af;font-size:12px;text-align:center}
+.pb{width:300px;height:4px;background:#1f2937;border-radius:2px;margin-top:8px;overflow:hidden}
+.pf2{height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:2px;transition:width .2s}
+.log{position:fixed;bottom:0;left:0;right:0;max-height:90px;overflow-y:auto;background:#0d1117ee;border-top:1px solid #1f2937;padding:4px 10px;font-size:9px;color:#6b7280;font-family:monospace;z-index:150;display:none}
+.log.show{display:block}
+.ind-bar{display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px;border-bottom:1px solid #1f2937;background:#0d1117}
+.ind-tag{padding:2px 7px;border-radius:4px;font-size:10px;background:#1f2937;color:#9ca3af;cursor:pointer;white-space:nowrap;transition:.15s;border:1px solid transparent}
+.ind-tag:hover{background:#374151;color:#e0e0e0}
+.ind-tag.active{background:#3b82f622;color:#60a5fa;border-color:#3b82f6}
+.ind-tag .ic{font-weight:700;color:#60a5fa;margin-left:3px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo">📊 株式 <span style="color:#f0f0f0">チャート一覧</span></div>
+    <div class="ctrls">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="up" onclick="sw('up')" style="background:#16a34a"><span style="color:#22c55e">↑</span> 値上がり100</button>
+        <button class="tab" data-tab="down" onclick="sw('down')"><span style="color:#a855f7">↓</span> 値下がり100</button>
+        <button class="tab" data-tab="vol" onclick="sw('vol')"><span style="color:#f59e0b">📊</span> 出来高急増</button>
+        <button class="tab" data-tab="high" onclick="sw('high')"><span style="color:#ef4444">▲</span> 年初来高値</button>
+        <button class="tab" data-tab="low" onclick="sw('low')"><span style="color:#3b82f6">▼</span> 年初来安値</button>
+        <button class="tab" data-tab="pts_up" onclick="sw('pts_up')"><span style="color:#14b8a6">🌙↑</span> PTS↑50</button>
+        <button class="tab" data-tab="pts_down" onclick="sw('pts_down')"><span style="color:#f43f5e">🌙↓</span> PTS↓50</button>
+      </div>
+      <button class="btn" onclick="forceRefresh()">🔄 更新</button>
+      <button class="btn" id="proxyBtn" onclick="setupProxy()" title="自前Cloudflare Worker URLを設定">⚙プロキシ</button>
+      <button class="btn" onclick="$('lg').classList.toggle('show')">📋</button>
+      <span class="di" id="dt"></span>
+    </div>
+  </div>
+  <div class="sb">
+    <span>銘柄: <span class="c" id="cnt">-</span></span>
+    <span>チャート: <span class="c" id="ld">0</span>/<span id="tt">0</span></span>
+    <span id="spd" style="color:#4b5563"></span>
+  </div>
+  <div class="fr">
+    <input type="text" id="q" placeholder="🔍 コード・銘柄名・業種" oninput="fil()">
+    <select id="mf" onchange="fil()"><option value="">全市場</option><option value="プライム">プライム</option><option value="スタンダード">スタンダード</option><option value="グロース">グロース</option></select>
+    <select id="so" onchange="fil()">
+      <option value="default">デフォルト順</option><option value="code">コード順</option>
+      <option value="cd">騰落率↓</option><option value="ca">騰落率↑</option>
+      <option value="pa">PER↑割安順</option><option value="ba">PBR↑割安順</option>
+      <option value="yd">利回り↓高配当順</option><option value="vol">出来高順</option>
+    </select>
+  </div>
+</div>
+<div class="ind-bar" id="indbar"></div>
+<div class="ov" id="ov" style="display:none"><div class="sp"></div><div class="lt" id="ltx">取得中...</div><div class="pb"><div class="pf2" id="pf" style="width:0%"></div></div></div>
+<div id="main"></div>
+<div class="log" id="lg"></div>
+
+<script>
+// ========== PROXY CONFIG (localStorage 経由で自前 Cloudflare Worker を優先) ==========
+function getMyProxy(){try{return (localStorage.getItem('myProxyUrl')||'').replace(/\/+$/,'');}catch(e){return '';}}
+function getPxList(){
+  const mp=getMyProxy();
+  const list=[u=>u];
+  if(mp){list.push(u=>`${mp}/?url=${encodeURIComponent(u)}`);return list;}
+  return list.concat([
+    u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+    u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    u=>`https://api.cors.lol/?url=${encodeURIComponent(u)}`,
+    u=>`https://corsproxy.org/?url=${encodeURIComponent(u)}`,
+    u=>`https://proxy.corsfix.com/?${u}`,
+    u=>`https://thingproxy.freeboard.io/fetch/${u}`,
+    u=>`https://yacdn.org/proxy/${u}`
+  ]);
+}
+function setupProxy(){
+  const cur=getMyProxy();
+  const v=prompt('★ 自前 Cloudflare Worker の URL を入力 ★\n\n例: https://kabutan-proxy.xxxxxx.workers.dev\n\n空欄で保存すると公開プロキシ（不安定）に戻ります。\n設定方法は README_DEPLOY.md を参照。',cur);
+  if(v===null)return;
+  const nv=v.trim().replace(/\/+$/,'');
+  try{localStorage.setItem('myProxyUrl',nv);}catch(e){alert('localStorage に保存できませんでした: '+e.message);return;}
+  alert(nv?'自前プロキシを設定しました:\n'+nv+'\n\n「更新」で再取得します。':'公開プロキシモードに戻しました。');
+  location.reload();
+}
+function updateProxyBtn(){
+  const el=document.getElementById('proxyBtn');if(!el)return;
+  const mp=getMyProxy();
+  if(mp){el.innerHTML='🔒 自前';el.title='自前プロキシ使用中: '+mp;}
+  else{el.innerHTML='⚠ 公開';el.title='公開プロキシ使用中（不安定）。クリックで自前 Worker URL を設定';}
+}
+const PX_COMPAT=new Proxy({},{get(_,p){const L=getPxList();if(p==='length')return L.length;const n=Number(p);if(!isNaN(n))return L[n];return undefined;}});
+// 既存コードが `PX[i]` `PX.length` で参照しているので互換プロキシを `PX` として公開
+const PX=PX_COMPAT;
+const zHan=s=>s.replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[，]/g,',').replace(/[．]/g,'.').replace(/[－]/g,'-');
+const MM={'東P':'プライム','東S':'スタンダード','東G':'グロース','東Ｐ':'プライム','東Ｓ':'スタンダード','東Ｇ':'グロース','東証P':'プライム','東証S':'スタンダード','東証G':'グロース','名M':'名証メイン','名Ｍ':'名証メイン','名P':'名証プレミア','名Ｐ':'名証プレミア','札':'札証','福':'福証'};
+const MM_STRICT=k=>k.length>=2?MM[k]:null;
+const $=id=>document.getElementById(id),sl=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ========== TAB CONFIG ==========
+const TAB_CFG={
+  up:{label:'値上がり100',color:'#16a34a',subs:[{id:'up',mode:'2_1',label:'↑ 値上がり上位100',maxPg:3,maxN:100}]},
+  down:{label:'値下がり100',color:'#7c3aed',subs:[{id:'down',mode:'2_2',label:'↓ 値下がり上位100',maxPg:3,maxN:100}]},
+  vol:{label:'出来高急増100',color:'#d97706',subs:[{id:'vol',mode:'vol',label:'📊 出来高急増 上位100',maxPg:3,maxN:100}]},
+  high:{label:'年初来高値',color:'#dc2626',subs:[{id:'high',mode:'3_3',label:'▲ 年初来高値',maxPg:30,maxN:9999}]},
+  low:{label:'年初来安値',color:'#2563eb',subs:[{id:'low',mode:'3_4',label:'▼ 年初来安値',maxPg:30,maxN:9999}]},
+  pts_up:{label:'PTS↑50',color:'#14b8a6',subs:[{id:'pts_up',mode:'pts_up',label:'🌙 PTS 値上がり上位50',maxPg:2,maxN:50}]},
+  pts_down:{label:'PTS↓50',color:'#f43f5e',subs:[{id:'pts_down',mode:'pts_down',label:'🌙 PTS 値下がり上位50',maxPg:2,maxN:50}]},
+};
+const TAB_COLORS={up:'#16a34a',down:'#7c3aed',vol:'#d97706',high:'#dc2626',low:'#2563eb',pts_up:'#14b8a6',pts_down:'#f43f5e'};
+
+let curTab='up';
+const SUB={};
+let globalMap=new Map(),chartCache={},loading=false;
+let detLoaded=new Set();
+let detStat={ok:0,ng:0,tot:0};
+const loadedTabs=new Set();
+// 自前プロキシ設定時はPX[1](Worker)を最初から使う（PX[0]=直接はYahooにCORSで弾かれる）
+let fastPx=getMyProxy()?1:0;
+let goId=0; // session counter for cancellation
+
+function lg(m){console.log(m);const a=$('lg'),d=document.createElement('div');d.textContent=`[${new Date().toLocaleTimeString('ja')}] ${m}`;a.appendChild(d);a.scrollTop=9e9;}
+
+// ========== FETCH (proxy with speed learning + cache busting) ==========
+const _cb=()=>'_t='+Date.now();
+async function fx(url,to=12000){
+  const bu=url+(url.includes('?')?'&':'?')+_cb();
+  const N=PX.length,order=[fastPx%N];for(let i=1;i<N;i++)order.push((fastPx+i)%N);
+  const tryP=i=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),to);
+    return fetch(PX[i](bu),{signal:c.signal,cache:'no-store'}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(x=>{if(x.length<50)throw new Error('empty');fastPx=i;return x;});};
+  try{return await tryP(order[0]);}catch(e0){if(N===1)throw e0;}
+  const rest=order.slice(1).map(i=>tryP(i));
+  const res=await Promise.any(rest).catch(()=>null);
+  if(res)return res;throw new Error('proxy fail');
+}
+
+// Yahoo Finance
+const YF_HOSTS=['query1.finance.yahoo.com','query2.finance.yahoo.com'];
+let yfHostIdx=0;
+
+// === BULK fetch via spark API ===
+// 40銘柄/chunk, 並列3, 失敗chunkは1回リトライ。Yahooのレート制限を回避。
+async function fetchChartsBulk(codes){
+  const got=new Map();
+  const CHUNK=40,PARALLEL=3;
+  const chunks=[];for(let i=0;i<codes.length;i+=CHUNK)chunks.push(codes.slice(i,i+CHUNK));
+  let chunkIdx=0,failedChunks=[];
+  async function processChunk(chunk,isRetry){
+    const syms=chunk.map(c=>c+'.T').join(',');
+    for(const host of YF_HOSTS){
+      const url=`https://${host}/v8/finance/spark?symbols=${syms}&range=1y&interval=1d&${_cb()}`;
+      try{
+        const txt=await fx(url,15000);
+        const items=JSON.parse(txt)?.spark?.result||[];
+        let cnt=0;
+        for(const item of items){
+          const code=item.symbol?.replace('.T','');if(!code)continue;
+          const resp=item.response?.[0];if(!resp?.timestamp?.length)continue;
+          const ts=resp.timestamp,cl=resp.indicators?.quote?.[0]?.close||[];
+          if(!cl.length)continue;
+          const ohlcv=[];
+          for(let j=0;j<ts.length;j++){
+            if(cl[j]==null)continue;
+            const prev=j>0&&cl[j-1]!=null?cl[j-1]:cl[j];
+            ohlcv.push({date:new Date(ts[j]*1000),open:prev,high:Math.max(prev,cl[j]),low:Math.min(prev,cl[j]),close:cl[j],vol:0});
+          }
+          if(ohlcv.length>0){chartCache[code]={ohlcv,meta:resp.meta||{}};got.set(code,chartCache[code]);cnt++;}
+        }
+        if(cnt>0){yfHostIdx=YF_HOSTS.indexOf(host);return true;}
+      }catch(e){}
+    }
+    if(!isRetry)failedChunks.push(chunk);
+    return false;
+  }
+  // 並列度PARALLELで処理
+  async function worker(){
+    while(chunkIdx<chunks.length){
+      const my=chunks[chunkIdx++];
+      await processChunk(my,false);
+      await sl(120); // 各リクエスト後に小休止（同一workerでの連射緩和）
+    }
+  }
+  await Promise.all(Array.from({length:PARALLEL},()=>worker()));
+  // 失敗chunkを再試行（待機後）
+  if(failedChunks.length){
+    lg(`Bulk: ${failedChunks.length} chunk失敗 → 800ms後リトライ`);
+    await sl(800);
+    for(const fc of failedChunks){await processChunk(fc,true);await sl(150);}
+  }
+  lg(`Bulk spark: ${got.size}/${codes.length} charts`);
+  return got;
+}
+
+// === Individual fetch (fallback for stocks missed by bulk) ===
+function parseYF(d,code){
+  const res=d?.chart?.result?.[0];if(!res)return null;
+  const ts=res.timestamp||[],q=res.indicators?.quote?.[0]||{},ohlcv=[];
+  for(let i=0;i<ts.length;i++){const o=q.open?.[i],h=q.high?.[i],l=q.low?.[i],cl=q.close?.[i],v=q.volume?.[i];if(o!=null&&h!=null&&l!=null&&cl!=null)ohlcv.push({date:new Date(ts[i]*1000),open:o,high:h,low:l,close:cl,vol:v||0});}
+  if(!ohlcv.length)return null;
+  chartCache[code]={ohlcv,meta:res.meta||{}};return chartCache[code];
+}
+async function fetchChartDirect(code){
+  if(chartCache[code]&&chartCache[code].ohlcv)return chartCache[code];
+  const url=`https://${YF_HOSTS[yfHostIdx]}/v8/finance/chart/${code}.T?range=1y&interval=1d&${_cb()}`;
+  const tryPx=async(pi,to)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),to);
+    try{const r=await fetch(PX[pi](url),{signal:c.signal,cache:'no-store'});clearTimeout(t);if(!r.ok)throw 0;
+    const txt=await r.text();if(txt.length<100)throw 0;
+    const p=parseYF(JSON.parse(txt),code);if(p){fastPx=pi;return p;}throw 0;}
+    catch(e){clearTimeout(t);throw e;}};
+  const N=PX.length;
+  // 自前プロキシ設定時はPX[1](Worker)を最優先（PX[0]=直接はYahooにCORSで弾かれる）
+  const hasMyProxy=getMyProxy()!=='';
+  const order=hasMyProxy
+    ? [1,0].filter(i=>i<N)
+    : (function(){const a=(parseInt(code,10)||0)%N;const o=[a];for(let i=0;i<N;i++)if(i!==a)o.push(i);return o;})();
+  // 順次試行（最初に成功したものを返す）
+  for(let k=0;k<order.length;k++){
+    try{const p=await tryPx(order[k],k===0?7000:5000);if(p)return p;}catch{}
+  }
+  return null;
+}
+
+// ========== PARSE ==========
+function isStockCode(c){return /^\d{4}[A-Z0-9]?$/.test(c)&&parseInt(c,10)>=100;}
+const pNum=s=>{const t=zHan((s||'')).replace(/,/g,'').replace(/[+＋]/g,'').replace(/[ー—−‐－]/g,'-');return parseFloat(t)||0;};
+function parseList(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'),stocks=[],seen=new Set();
+  const isDash=v=>!v||/^[\s\-ー―－—]+$/.test(v);
+  // ★ 複数のリンク形式に対応: /stock/?code=XXX, /stock/XXX, /tansaku/?code=XXX
+  const LINK_SEL='a[href*="/stock/?code="], a[href*="/tansaku/?code="]';
+  const extractCode=href=>{
+    if(!href)return null;
+    // クエリ形式: ?code=XXX
+    let m=href.match(/[?&]code=(\d{3,4}[A-Z0-9]?)/);
+    if(m)return m[1];
+    // パス形式: /stock/XXX/ or /stock/XXX?...
+    m=href.match(/\/stock\/(\d{4}[A-Z0-9]?)(?:[\/?#]|$)/);
+    return m?m[1]:null;
+  };
+  // 全ての候補リンクを集める（クエリ/パス両形式に対応）
+  const candidateLinks=[];
+  for(const a of doc.querySelectorAll('a[href]')){
+    if(extractCode(a.getAttribute('href')))candidateLinks.push(a);
+  }
+  if(!candidateLinks.length){lg(`parseList: 銘柄リンク0（HTML構造変化の可能性）`);return stocks;}
+  const tableMap=new Map();
+  for(const a of candidateLinks){const t=a.closest('table');if(t)tableMap.set(t,(tableMap.get(t)||0)+1);}
+  let dataTable=null,maxLinks=0;
+  for(const[t,c] of tableMap){if(c>maxLinks){maxLinks=c;dataTable=t;}}
+  if(!dataTable){lg(`parseList: 銘柄リンク${candidateLinks.length}件あるが<table>外`);return stocks;}
+  let skipTdCnt=0,skipCodeCnt=0,skipMarketCnt=0;
+  for(const row of dataTable.querySelectorAll('tbody tr, tr')){
+    const tds=row.querySelectorAll('td');if(tds.length<4){skipTdCnt++;continue;} // ★ 5→4に緩和
+    const links=row.querySelectorAll('a[href]');
+    let code=null;for(const a of links){const c=extractCode(a.getAttribute('href'));if(c){code=c;break;}}
+    if(!code||!isStockCode(code)){skipCodeCnt++;continue;}
+    if(seen.has(code))continue;seen.add(code);
+    let name='';for(const a of links){const t=a.textContent.trim();if(t&&t!==code&&!/^\d+[A-Z]?$/.test(t)){name=t;break;}}
+    const cells=Array.from(tds).map(td=>td.textContent.trim()),n=cells.length;
+    let per=null,pbr=null,yld=null;
+    if(n>=3){
+      if(!isDash(cells[n-3])){const v=pNum(cells[n-3]);if(v>0)per=v;}
+      if(!isDash(cells[n-2])){const v=pNum(cells[n-2]);if(v>0)pbr=v;}
+      if(!isDash(cells[n-1])){const v=pNum(cells[n-1]);if(v>0)yld=v;}
+    }
+    // ★ 市場フィルタは「セル全体が市場コード完全一致」のときのみ除外
+    // （旧実装は substring match で「銘柄名Prime」が「名P」に誤マッチしていた）
+    const EXCL_EXACT=new Set(['札','福','名M','名P','名S','名E','東E','名Ｍ','名Ｐ','名Ｓ','名Ｅ','東Ｅ','名証','ETF','ETN','REIT']);
+    let market='',skip=false;
+    for(const c of cells){
+      const tc=c.trim();
+      if(EXCL_EXACT.has(tc)){skip=true;break;}
+      const chn=zHan(tc);
+      if(EXCL_EXACT.has(chn)){skip=true;break;}
+      const resolved=MM_STRICT(tc)||MM_STRICT(chn);
+      if(resolved&&/プライム|スタンダード|グロース/.test(resolved)){market=resolved;break;}
+      if(resolved&&/名証/.test(resolved)){skip=true;break;}
+    }
+    if(skip){skipMarketCnt++;continue;}
+    if(!market)market='東証';
+    let price=0,change=0,chgPct=0;
+    for(let i=0;i<n-3;i++){
+      const c=cells[i];if(!c||c===code||c===name||MM_STRICT(c)||MM_STRICT(zHan(c))||/^[A-Z]$/.test(c.trim()))continue;
+      const v=pNum(c);
+      if(v>0&&!c.includes('%')&&!/^[+\-＋－]/.test(c)){
+        price=v;
+        for(let j=i+1;j<n-3;j++){
+          const cc=zHan(cells[j]).replace(/,/g,'');if(!cc||cc==='ニュース')continue;
+          const combo=cc.match(/([+\-][\d.]+)\s+([+\-][\d.]+)%/);
+          if(combo){change=parseFloat(combo[1])||0;chgPct=parseFloat(combo[2])||0;continue;}
+          if(cc.includes('%')){const pm=cc.match(/([+\-]?[\d.]+)%/);if(pm)chgPct=parseFloat(pm[1])||0;continue;}
+          if(/^[+\-]/.test(cc)){const pm=cc.match(/([+\-][\d.]+)/);if(pm)change=parseFloat(pm[1])||0;continue;}
+        }break;
+      }
+    }
+    // Try to extract volume from cells (for volume ranking pages)
+    let volume=0;
+    for(let i=0;i<n-3;i++){
+      const c=cells[i],ch=zHan(c).replace(/,/g,'');
+      if(c===code||c===name||MM_STRICT(c)||MM_STRICT(zHan(c)))continue;
+      const vi=parseInt(ch,10);
+      if(vi>10000&&!c.includes('%')&&!c.includes('.')&&!/^[+\-＋－]/.test(c)){
+        if(vi>volume)volume=vi;
+      }
+    }
+    stocks.push({code,name,market,industry:'',biz:'',price,change,chgPct,volume,per,pbr,yld,mcap:null,cd:null,news:null});
+  }
+  // 診断: 0件時の原因を出力（HTML構造変化の切り分け）
+  if(!stocks.length){
+    lg(`parseList診断: リンク${candidateLinks.length} table${tableMap.size} rows(td不足${skipTdCnt}, code無${skipCodeCnt}, 市場除外${skipMarketCnt})`);
+  }
+  return stocks;
+}
+// ========== PTS DEDICATED PARSER ==========
+function parsePtsList(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'),stocks=[],seen=new Set();
+  const isDash=v=>!v||/^[\s\-ー―－—]+$/.test(v);
+  const tableMap=new Map();
+  for(const a of doc.querySelectorAll('a[href*="/stock/?code="]')){const t=a.closest('table');if(t)tableMap.set(t,(tableMap.get(t)||0)+1);}
+  let dataTable=null,maxLinks=0;
+  for(const[t,c] of tableMap){if(c>maxLinks){maxLinks=c;dataTable=t;}}
+  if(!dataTable)return stocks;
+  for(const row of dataTable.querySelectorAll('tbody tr, tr')){
+    const tds=row.querySelectorAll('td');if(tds.length<7)continue;
+    const links=row.querySelectorAll('a[href*="/stock/?code="]');if(!links.length)continue;
+    const cm=links[0].getAttribute('href').match(/code=(\d{3,4}[A-Z0-9]?)/);
+    if(!cm||!isStockCode(cm[1]))continue;
+    const code=cm[1];if(seen.has(code))continue;seen.add(code);
+    let name='';for(const a of links){const t=a.textContent.trim();if(t&&t!==code&&!/^\d+[A-Z]?$/.test(t)){name=t;break;}}
+    const cells=Array.from(tds).map(td=>td.textContent.trim());
+    // Find market
+    let market='',skip=false;
+    for(const c of cells){
+      const ch=zHan(c);
+      if(/東E|名[EMPS]|ETF|ETN/i.test(ch)||/東Ｅ|名[ＥＭＰＳｅｍｐｓ]/.test(c)){skip=true;break;}
+      const resolved=MM_STRICT(c)||MM_STRICT(ch);
+      if(resolved&&/プライム|スタンダード|グロース/.test(resolved)){market=resolved;break;}
+    }
+    if(skip)continue;
+    if(!market)market='東証';
+    // Anchor: find the cell with change% (contains % and starts with +/-)
+    let pctIdx=-1;
+    for(let i=0;i<cells.length;i++){
+      const ch=zHan(cells[i]);
+      if(ch.includes('%')&&/^[+\-]/.test(ch)){pctIdx=i;break;}
+    }
+    let price=0,change=0,chgPct=0,ptsVolume=0,per=null,pbr=null,yld=null;
+    if(pctIdx>=2){
+      // Change%
+      const pm=zHan(cells[pctIdx]).match(/([+\-][\d.]+)\s*%/);if(pm)chgPct=parseFloat(pm[1])||0;
+      // Change amount (cell before %)
+      const chM=zHan(cells[pctIdx-1]).replace(/,/g,'').match(/([+\-][\d.]+)/);if(chM)change=parseFloat(chM[1])||0;
+      // PTS price (cell before change) = the actual PTS trading price
+      const pv=pNum(cells[pctIdx-2]);if(pv>0)price=pv;
+      // PTS volume (cell after %)
+      if(pctIdx+1<cells.length){const v=parseInt(zHan(cells[pctIdx+1]).replace(/,/g,''),10);if(v>=0)ptsVolume=v;}
+      // PER, PBR, yield (3 cells after volume)
+      if(pctIdx+2<cells.length&&!isDash(cells[pctIdx+2])){const v=pNum(cells[pctIdx+2]);if(v>0)per=v;}
+      if(pctIdx+3<cells.length&&!isDash(cells[pctIdx+3])){const v=pNum(cells[pctIdx+3]);if(v>0)pbr=v;}
+      if(pctIdx+4<cells.length&&!isDash(cells[pctIdx+4])){const v=pNum(cells[pctIdx+4]);if(v>0)yld=v;}
+    }
+    stocks.push({code,name,market,industry:'',biz:'',price,change,chgPct,volume:ptsVolume,per,pbr,yld,mcap:null,cd:null,news:null});
+  }
+  return stocks;
+}
+function findNext(html,url){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  for(const a of doc.querySelectorAll('a')){const t=a.textContent.trim();if(/^次へ/.test(t)||t==='>'||t==='＞'||t==='»'){const h=a.getAttribute('href');if(h)return h.startsWith('http')?h:h.startsWith('/')?'https://kabutan.jp'+h:url.replace(/\?.*/,'')+h;}}
+  return null;
+}
+
+// ========== KABUTAN DETAIL (regex-only, no DOMParser) ==========
+async function fetchDetail(code){
+  for(let t=0;t<3;t++){
+    try{
+      const html=await fx(`https://kabutan.jp/stock/?code=${code}`,8000);
+      // Reject 503/error pages
+      if(html.length<500||/<title>\s*50[0-9]/.test(html)||/<title>\s*Error/.test(html)){if(t<2){await sl(800*(t+1));continue;}return null;}
+      const d=parseDetail(html);
+      // Reject if name is purely numeric (parsed from error page title)
+      if(d&&d.name&&/^\d+$/.test(d.name))d.name='';
+      if(d&&(d.name||d.biz||d.industry))return d;
+      if(t<2){await sl(800*(t+1));continue;}
+      return d;
+    }catch{if(t<2){await sl(800*(t+1));continue;}return null;}
+  }
+  return null;
+}
+function parseDetail(html){
+  const r={per:null,pbr:null,yld:null,industry:'',biz:'',name:'',market:'',mcap:null};
+  const text=html.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');let m;
+  // Scope to stockinfo_i3 table to avoid matching "PER" in nav links. Fallback to full text.
+  const i3M=html.match(/id="stockinfo_i3"[\s\S]*?<\/table>/);
+  const scope=i3M?i3M[0].replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' '):text;
+  // Label-boundary-aware extraction: don't cross into the next label's value
+  // (fixes bug where missing PER would pick up PBR's number, etc.)
+  function grabMetric(txt,label,unitRe){
+    const idx=txt.indexOf(label);
+    if(idx<0)return null;
+    const after=idx+label.length;
+    // Find next known label boundary
+    const others=['PER','PBR','利回り','信用倍率','貸株','貸借','時価総額'];
+    let end=Math.min(txt.length,after+60);
+    for(const lbl of others){
+      if(lbl===label)continue;
+      const li=txt.indexOf(lbl,after);
+      if(li>=0&&li<end)end=li;
+    }
+    const seg=txt.substring(after,end);
+    const mm=seg.match(new RegExp('([\\d,]+\\.?\\d+)\\s*'+unitRe));
+    if(!mm)return null;
+    const n=parseFloat(mm[1].replace(/,/g,''));
+    return(isNaN(n)||n<=0)?null:n;
+  }
+  r.per=grabMetric(scope,'PER','倍');
+  r.pbr=grabMetric(scope,'PBR','倍');
+  r.yld=grabMetric(scope,'利回り','[%％]');
+  // 業種 (th/td, dt/dd。値が <a> 等のタグで包まれていても取得)
+  const IND33=['水産・農林業','鉱業','建設業','食料品','繊維製品','パルプ・紙','化学','医薬品','石油・石炭製品','ゴム製品','ガラス・土石製品','鉄鋼','非鉄金属','金属製品','機械','電気機器','輸送用機器','精密機器','その他製品','電気・ガス業','陸運業','海運業','空運業','倉庫・運輸関連業','情報・通信業','卸売業','小売業','銀行業','証券、商品先物取引業','保険業','その他金融業','不動産業','サービス業'];
+  const okInd=v=>{v=(v||'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();return(v.length>1&&v.length<30)?v:'';};
+  m=html.match(/<th[^>]*>[^<]*業種[^<]*<\/th>\s*<td[^>]*>\s*(?:<[^>]+>\s*)*([^<]+)</);
+  if(m)r.industry=okInd(m[1]);
+  if(!r.industry){m=html.match(/<dt[^>]*>[^<]*業種[^<]*<\/dt>\s*<dd[^>]*>\s*(?:<[^>]+>\s*)*([^<]+)</);if(m)r.industry=okInd(m[1]);}
+  // 業種ページへのリンク (例: /themes/?industry=7)
+  if(!r.industry){m=html.match(/<a[^>]+href="[^"]*industry=\d+[^"]*"[^>]*>\s*([^<]+)</);if(m)r.industry=okInd(m[1]);}
+  // 最終手段: 「業種」の直後にある東証33業種名
+  if(!r.industry){const i=text.indexOf('業種');if(i>=0){const seg=text.substring(i,i+60);const hit=IND33.find(n=>seg.includes(n));if(hit)r.industry=hit;}}
+  // 概要: try multiple patterns
+  // 1) 【特色】 in stripped text
+  m=text.match(/【特色】\s*(.{10,150})/);if(m)r.biz=m[1].replace(/\s+/g,' ').trim();
+  // 2) HTML: 概要 label followed by <p>content</p>
+  if(!r.biz){m=html.match(/概要\s*<\/(?:th|td|dt|dd|div|span|h[1-6]|p|li)>\s*<(?:td|dd|div|p)[^>]*>\s*([^<]{10,300})/i);if(m){let c=m[1].trim();if(c.length>8&&!/株価|四本値|出来高|売買代金|VWAP|約定回数|時価総額|チャート/.test(c))r.biz=c.substring(0,150);}}
+  // 3) HTML: 概要<p> or 概要</...><p> pattern (loose)
+  if(!r.biz){m=html.match(/概要\s*(?:<\/[^>]+>\s*)*<p[^>]*>\s*([^<]{10,300})/i);if(m){let c=m[1].trim();if(c.length>8&&!/株価|四本値|出来高|売買代金|VWAP|約定回数|時価総額|チャート/.test(c))r.biz=c.substring(0,150);}}
+  // 4) Stripped text: 概要 followed by Japanese text with period
+  if(!r.biz){m=text.match(/概要\s+([^\s].{10,150}?。)/);if(m){let c=m[1].trim();if(!/株価|四本値|出来高|売買代金|VWAP|約定回数|時価総額|チャート/.test(c))r.biz=c;}}
+  // 5) meta description fallback (skip if it contains stock data junk)
+  if(!r.biz){m=html.match(/<meta\s+name="description"\s+content="([^"]+)"/);if(m){let c=m[1].replace(/^.{0,50}(の株価|株の基本情報|の基本情報)[^。]*[。、\s]*/,'').trim();if(c.length>15&&!/株価|四本値|出来高|売買代金|VWAP|約定|時価総額|チャート/.test(c))r.biz=c.substring(0,150);}}
+  // 銘柄名 from title
+  m=html.match(/<title>(.+?)<\/title>/);
+  if(m){const nm=m[1].match(/^(.+?)[\s【\[\(（｜|]/);if(nm){let n=nm[1].trim().replace(/の基本情報.*$/,'').replace(/[（(]株[）)]/g,'').trim();if(n.length>1&&n.length<30)r.name=n;}}
+  // 時価総額
+  const mc=text.match(/時価総額[^\d]{0,20}?([\d,]+)\s*兆\s*([\d,]+)\s*億/);
+  if(mc){r.mcap=parseFloat(mc[1].replace(/,/g,''))*10000+parseFloat(mc[2].replace(/,/g,''));}
+  else{const mc2=text.match(/時価総額[^\d]{0,20}?([\d,]+)\s*億/);if(mc2)r.mcap=parseFloat(mc2[1].replace(/,/g,''));}
+  if(!r.mcap){const mc3=text.match(/時価総額[^\d]{0,20}?([\d,]+)\s*百万/);if(mc3)r.mcap=parseFloat(mc3[1].replace(/,/g,''))/100;}
+  // 市場
+  m=text.match(/(プライム|スタンダード|グロース)/);if(m)r.market=m[1];
+  return r;
+}
+
+// ========== NEWS FETCH (DOMParser, company-specific only) ==========
+const newsCache={};
+const NEWS_SKIP=/ストップ高|ストップ安|ＭＡＣＤ|MACD|ボリンジャー|移動平均|ゴールデンクロス|デッドクロス|騰落レシオ|新高値|新安値|ベスト\d|ランキング|注目ニュース|寄与度|業種別|前日に動いた|話題株ピック|今朝の注目|朝刊|昼刊/;
+const NEWS_PRIO=/決算|業績|開示|修正|配当|増配|減配|自社株|株式分割|TOB|MBO|買収|合併|提携|新製品|受注|契約|上方|下方|黒字|赤字|増益|減益|増収|減収/;
+async function fetchNews(code){
+  if(newsCache[code])return newsCache[code];
+  try{
+    const html=await fx(`https://kabutan.jp/stock/news?code=${code}`,8000);
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const rows=doc.querySelectorAll('table tr');
+    let best=null;
+    for(const row of rows){
+      const tds=row.querySelectorAll('td');if(tds.length<2)continue;
+      const dateText=tds[0]?.textContent?.trim()||'';
+      const dm=dateText.match(/(\d{2}\/\d{2}\/\d{2})/);if(!dm)continue;
+      // Find the anchor in the row
+      const link=row.querySelector('a[href]');if(!link)continue;
+      const title=link.textContent.trim();if(title.length<5)continue;
+      // Skip generic market/technical news
+      if(NEWS_SKIP.test(title))continue;
+      const cat=tds.length>=3?(tds[1]?.textContent?.trim()||''):'';
+      // Skip テク(technical) and 市況(market conditions) categories
+      if(/^(テク|市況)$/.test(cat))continue;
+      const entry={date:dm[1],title:title.substring(0,120),cat};
+      // Prioritize 決算/業績/開示 news
+      if(NEWS_PRIO.test(title)){newsCache[code]=entry;return entry;}
+      // Keep first non-skip entry as fallback
+      if(!best)best=entry;
+    }
+    if(best){newsCache[code]=best;return best;}
+    lg(`News: no relevant news for ${code}`);
+  }catch(e){lg(`News fetch fail: ${code} ${e.message}`);}
+  return null;
+}
+function applyNews(code,nw,cfg){
+  if(!nw)return;
+  const s=globalMap.get(code);if(s)s.news=nw;
+  for(const sub of cfg.subs){const ss=SUB[sub.id]?.map?.get(code);if(ss){ss.news=nw;patchNews(ss,sub.id);}}
+}
+function patchNews(s,subId){
+  const el=$('card-'+subId+'-'+s.code);if(!el||!s.news)return;
+  let nwEl=el.querySelector('.nw');
+  if(!nwEl){nwEl=document.createElement('div');nwEl.className='nw';el.appendChild(nwEl);}
+  nwEl.innerHTML=`<span class="nd">${s.news.date}</span><span class="nt">${s.news.title}</span>`;
+  nwEl.title=s.news.title;
+}
+async function fetchNewsAll(codes,cfg,cancel){
+  // 並列4、バッチ間80ms休止（Workerを詰まらせない）
+  for(let i=0;i<codes.length;i+=4){
+    if(cancel&&cancel())return;
+    await Promise.allSettled(codes.slice(i,i+4).map(async code=>{
+      if(cancel&&cancel())return;
+      applyNews(code,await fetchNews(code),cfg);
+    }));
+    if(i+4<codes.length)await sl(80);
+  }
+}
+
+// ========== CHART DRAWING ==========
+function drawC(cv,data){
+  if(!data||data.length<2){drawE(cv);return;}
+  const ctx=cv.getContext('2d'),dpr=devicePixelRatio||1,rc=cv.getBoundingClientRect();
+  let rw=rc.width,rh=rc.height;
+  if(rw<10||rh<10){const p=cv.parentElement;if(p){const pr=p.getBoundingClientRect();rw=pr.width||400;rh=pr.height||170;}else{rw=400;rh=170;}}
+  cv.width=rw*dpr;cv.height=rh*dpr;ctx.scale(dpr,dpr);
+  const W=rw,H=rh,T=3,B=H-14,PB=B-28,L=3,R=44,CW=W-L-R;
+  ctx.fillStyle='#111827';ctx.fillRect(0,0,W,H);
+  let mn=1e18,mx=-1e18,mv=0;
+  for(const d of data){if(d.low<mn)mn=d.low;if(d.high>mx)mx=d.high;if(d.vol>mv)mv=d.vol;}
+  const pd=(mx-mn)*.08||1;mn-=pd;mx+=pd;
+  const pY=p=>T+(1-(p-mn)/(mx-mn))*(PB-T),n=data.length,gap=CW/n,bW=Math.max(1,gap-1);
+  ctx.strokeStyle='#1f293744';ctx.lineWidth=.5;
+  const st=ns(mx-mn,4);let gp=Math.ceil(mn/st)*st;
+  ctx.font='8px sans-serif';ctx.fillStyle='#4b5563';ctx.textAlign='left';
+  while(gp<mx){const y=pY(gp);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke();ctx.fillText(fP(gp),W-R+2,y+3);gp+=st;}
+  const dMA=(p,c,w)=>{const cl=data.map(d=>d.close),ma=[];let s=0;for(let i=0;i<cl.length;i++){s+=cl[i];if(i>=p)s-=cl[i-p];ma.push(i>=p-1?s/p:null);}ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();let f=0;for(let i=0;i<ma.length;i++){if(ma[i]===null)continue;const x=L+i*gap+gap/2,y=pY(ma[i]);if(!f){ctx.moveTo(x,y);f=1;}else ctx.lineTo(x,y);}ctx.stroke();};
+  dMA(5,'#ec489988',1);dMA(25,'#f59e0b88',1.2);dMA(75,'#8b5cf688',1);
+  for(let i=0;i<n;i++){
+    const d=data[i],x=L+i*gap+gap/2,up=d.close>=d.open,col=up?'#ef4444':'#3b82f6';
+    const bT=pY(Math.max(d.open,d.close)),bB=pY(Math.min(d.open,d.close)),bH=Math.max(1,bB-bT);
+    ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,pY(d.high));ctx.lineTo(x,pY(d.low));ctx.stroke();
+    if(up){ctx.fillStyle='#111827';ctx.fillRect(x-bW/2,bT,bW,bH);ctx.strokeRect(x-bW/2,bT,bW,bH);}
+    else{ctx.fillStyle=col;ctx.fillRect(x-bW/2,bT,bW,bH);}
+    ctx.fillStyle=up?'#ef444430':'#3b82f630';ctx.fillRect(x-bW/2,B-(mv>0?d.vol/mv*24:0),bW,mv>0?d.vol/mv*24:0);
+  }
+  ctx.fillStyle='#4b5563';ctx.font='7px sans-serif';ctx.textAlign='center';let lm=-1;
+  for(let i=0;i<n;i++){const m=data[i].date.getMonth();if(m!==lm){ctx.fillText(`${m+1}月`,L+i*gap+gap/2,H-2);lm=m;}}
+  const lp=data[n-1].close,ly=pY(lp),lu=data[n-1].close>=data[n-1].open;
+  ctx.setLineDash([2,2]);ctx.strokeStyle='#ffffff22';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(L,ly);ctx.lineTo(W-R,ly);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=lu?'#ef4444':'#3b82f6';ctx.fillRect(W-R,ly-6,R,12);
+  ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='left';ctx.fillText(fP(lp),W-R+2,ly+3);
+}
+function drawE(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#374151';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('⏳',rw/2,rh/2);}
+function ns(rng,t){const r=rng/t,m=Math.pow(10,Math.floor(Math.log10(r))),n=r/m;return(n<=1.5?1:n<=3?2:n<=7?5:10)*m;}
+function fP(p){return p>=1000?p.toLocaleString('ja',{maximumFractionDigits:0}):p>=100?p.toFixed(1):p.toFixed(2);}
+
+// ========== HELPERS ==========
+function fM(v){return(v!=null&&!isNaN(v))?v.toFixed(2):'---';}
+function fV(v){if(!v)return'---';if(v>=1e8)return(v/1e8).toFixed(1)+'億';if(v>=1e4)return Math.floor(v/1e4)+'万';return v.toLocaleString();}
+function fMcap(v){if(!v)return'';if(v>=10000)return(v/10000).toFixed(1)+'兆';if(v>=1)return Math.round(v).toLocaleString()+'億';return'';}
+
+// ========== CARD (targeted DOM updates) ==========
+function mkCard(s,subId){
+  const d=document.createElement('div');d.className='card';d.id='card-'+subId+'-'+s.code;
+  d.setAttribute('data-code',s.code);
+  d.onclick=()=>window.open(`https://kabutan.jp/stock/?code=${s.code}`,'_blank');
+  buildCard(d,s,subId);return d;
+}
+function buildCard(d,s,subId){
+  const isPtsSub=/^pts_/.test(subId);
+  const pc=s.change>0?'pu':s.change<0?'pd':'pf',cs=s.change>=0?'+':'';
+  const mb=s.market.includes('プライム')?'bp':s.market.includes('スタンダード')?'bs':s.market.includes('グロース')?'bg':'';
+  const biz=s.biz||'',ind=s.industry?`<span style="color:#60a5fa;font-size:9px">${s.industry}</span> `:'';
+  const mcapStr=fMcap(s.mcap);
+  const volLabel=isPtsSub?'PTS出来高':'出来高';
+  const volVal=isPtsSub&&s.ptsVol?s.ptsVol:s.volume;
+  d.innerHTML=`<div class="ch"><div class="sl"><span class="sc">${s.code}</span>${mcapStr?`<span style="color:#fff;font-size:10px;margin-left:4px">${mcapStr}</span>`:''}${mb?`<span class="badge ${mb}">${s.market}</span>`:''} ${ind}
+<div class="sn" title="${s.name}">${s.name||'...'}</div>
+<div class="si" title="${biz}">${biz||'読込中...'}</div></div>
+<div class="pi"><div class="cp ${pc}">${s.price?s.price.toLocaleString():'---'}</div>
+<div class="pc ${pc}">${s.change?`${cs}${s.change.toFixed(s.price>=1000?0:1)}`:''}${s.chgPct?` (${cs}${s.chgPct.toFixed(2)}%)`:''}</div></div></div>
+<div class="mr">
+<div class="m"><div class="ml">PER</div><div class="mv">${fM(s.per)}倍</div></div>
+<div class="m"><div class="ml">PBR</div><div class="mv">${fM(s.pbr)}倍</div></div>
+<div class="m"><div class="ml">利回り</div><div class="mv">${s.yld!=null?s.yld.toFixed(2)+'%':'---'}</div></div>
+<div class="m"><div class="ml">${volLabel}</div><div class="mv">${fV(volVal)}</div></div></div>
+<div class="cc"><canvas id="cv-${subId}-${s.code}" width="400" height="170"></canvas></div>
+<div class="cf"><span>MA:<span style="color:#ec4899">5</span> <span style="color:#f59e0b">25</span> <span style="color:#8b5cf6">75</span></span><span>→株探</span></div>
+<div class="nw">${s.news?`<span class="nd">${s.news.date}</span><span class="nt">${s.news.title}</span>`:''}</div>`;
+}
+// Lightweight partial update (no full innerHTML rebuild)
+function patchCard(s,subId){
+  const el=$('card-'+subId+'-'+s.code);if(!el)return;
+  const sn=el.querySelector('.sn');if(sn&&s.name)sn.textContent=s.name;
+  const si=el.querySelector('.si');if(si&&s.biz){si.textContent=s.biz;si.title=s.biz;}
+  const mvs=el.querySelectorAll('.mv');
+  if(mvs[0])mvs[0].textContent=fM(s.per)+'倍';
+  if(mvs[1])mvs[1].textContent=fM(s.pbr)+'倍';
+  if(mvs[2])mvs[2].textContent=s.yld!=null?s.yld.toFixed(2)+'%':'---';
+  const isPtsSub=/^pts_/.test(subId);
+  if(mvs[3])mvs[3].textContent=fV(isPtsSub&&s.ptsVol?s.ptsVol:s.volume);
+  // Update mcap
+  const sc=el.querySelector('.sc');if(sc&&s.mcap){
+    let ms=sc.nextElementSibling;
+    const mcapStr=fMcap(s.mcap);
+    if(mcapStr){if(!ms||!ms.style.marginLeft){const sp=document.createElement('span');sp.style.cssText='color:#fff;font-size:10px;margin-left:4px';sp.textContent=mcapStr;sc.after(sp);}else ms.textContent=mcapStr;}
+  }
+  // Update price/change
+  const cp=el.querySelector('.cp'),pcEl=el.querySelector('.pc');
+  if(cp&&s.price){const pc=s.change>0?'pu':s.change<0?'pd':'pf';cp.className='cp '+pc;cp.textContent=s.price.toLocaleString();}
+  if(pcEl&&(s.change||s.chgPct)){const pc=s.change>0?'pu':s.change<0?'pd':'pf',cs=s.change>=0?'+':'';pcEl.className='pc '+pc;pcEl.textContent=`${s.change?cs+s.change.toFixed(s.price>=1000?0:1):''}${s.chgPct?' ('+cs+s.chgPct.toFixed(2)+'%)':''}`;}
+  // Update industry/market badge
+  const ind=s.industry?`<span style="color:#60a5fa;font-size:9px">${s.industry}</span> `:'';
+  const badges=el.querySelectorAll('.badge');
+  if(s.market&&!badges.length){const mb=s.market.includes('プライム')?'bp':s.market.includes('スタンダード')?'bs':s.market.includes('グロース')?'bg':'';if(mb){const b=document.createElement('span');b.className='badge '+mb;b.textContent=s.market;sc.parentElement.insertBefore(b,sn);}}
+}
+
+// ========== APPLY CHART ==========
+function applyChart(s,cr){
+  if(!cr||!cr.ohlcv)return;const{ohlcv,meta}=cr;s.cd=ohlcv;
+  if(!s.price&&meta?.regularMarketPrice)s.price=meta.regularMarketPrice;
+  if(!s.change&&!s.chgPct&&meta?.chartPreviousClose&&meta?.regularMarketPrice){s.change=meta.regularMarketPrice-meta.chartPreviousClose;s.chgPct=(s.change/meta.chartPreviousClose)*100;}
+  if(!s.price&&ohlcv?.length>=2){const l=ohlcv[ohlcv.length-1],p=ohlcv[ohlcv.length-2];s.price=l.close;s.change=l.close-p.close;s.chgPct=(s.change/p.close)*100;}
+  if(ohlcv?.length>0)s.volume=ohlcv[ohlcv.length-1].vol;
+}
+
+// ========== TAB SWITCH ==========
+function sw(tab){
+  curTab=tab;
+  goId++; // cancel previous go()
+  loading=false;
+  lazyQ=new Set();lazyOn=0;lazyFailed=new Set();lazyEnabled=false; // clear lazy state
+  $('ov').style.display='none';
+  for(const b of document.querySelectorAll('.tab')){
+    const t=b.getAttribute('data-tab');
+    b.className='tab'+(t===tab?' active':'');
+    b.style.background=t===tab?(TAB_COLORS[t]||'#374151'):'';
+  }
+  go();
+}
+
+// ========== RENDER ==========
+function buildContent(tabKey){
+  const cfg=TAB_CFG[tabKey],main=$('main');main.innerHTML='';
+  for(const sub of cfg.subs){
+    if(!SUB[sub.id])SUB[sub.id]={all:[],fil:[],map:new Map()};
+    const sec=document.createElement('div');sec.className='sec';sec.id='sec-'+sub.id;
+    sec.innerHTML=`<div class="sec-hdr"><span class="sec-title">${sub.label}</span><span class="sec-count" id="cnt-${sub.id}">0銘柄</span><span class="sec-status" id="st-${sub.id}">待機中</span></div><div class="grid" id="grid-${sub.id}"></div>`;
+    main.appendChild(sec);
+  }
+}
+function renderSub(subId,stocks){
+  const g=$('grid-'+subId);if(!g)return;
+  // Use DocumentFragment for batch insert
+  const frag=document.createDocumentFragment();
+  for(const s of stocks)frag.appendChild(mkCard(s,subId));
+  g.innerHTML='';g.appendChild(frag);
+  const ce=$('cnt-'+subId);if(ce)ce.textContent=stocks.length+'銘柄';
+}
+
+// ========== SINGLE IntersectionObserver for charts ==========
+let chartObs;
+function setupChartObs(){
+  if(chartObs)chartObs.disconnect();
+  chartObs=new IntersectionObserver(es=>{
+    for(const e of es){
+      if(!e.isIntersecting)continue;
+      const cv=e.target,code=cv.id.split('-').pop(),s=globalMap.get(code);
+      if(s?.cd){drawC(cv,s.cd);chartObs.unobserve(cv);}
+      else{drawE(cv);if(lazyEnabled)lazyFetch(code);}
+    }
+  },{rootMargin:'300px'});
+  document.querySelectorAll('.cc canvas').forEach(c=>{c._obs=1;chartObs.observe(c);});
+}
+// Re-observe new/undrawn canvases without full reset
+function observeNewCanvases(){
+  if(!chartObs)return setupChartObs();
+  document.querySelectorAll('.cc canvas').forEach(c=>{
+    if(!c._obs){c._obs=1;chartObs.observe(c);}
+  });
+}
+
+// ========== LAZY CHART LOADING (fetch on scroll) ==========
+let lazyQ=new Set(),lazyOn=0,lazyFailed=new Set(),lazyEnabled=false;
+function lazyFetch(code){
+  if(chartCache[code]?.ohlcv||lazyQ.has(code))return;
+  lazyQ.add(code);drainLazy();
+}
+function applyLazy(c){
+  const s=globalMap.get(c);if(!s)return;
+  const cfg=TAB_CFG[curTab];
+  for(const sub of cfg.subs){const ss=SUB[sub.id]?.map?.get(c);if(ss){
+    ss.cd=s.cd;if(!ss.volume&&s.volume)ss.volume=s.volume;
+    patchCard(ss,sub.id);
+    const cv=$('cv-'+sub.id+'-'+c);
+    if(cv)requestAnimationFrame(()=>drawC(cv,s.cd));
+  }}
+  let cnt=0;
+  for(const sub of cfg.subs){const sd=SUB[sub.id];if(sd)for(const st of sd.all)if(st.cd)cnt++;}
+  $('ld').textContent=cnt;
+}
+function drainLazy(){
+  while(lazyOn<6&&lazyQ.size>0){
+    const code=lazyQ.values().next().value;lazyQ.delete(code);lazyOn++;
+    (async(c)=>{
+      try{
+        // Try up to 2 times with different proxy
+        let cr=await fetchChartDirect(c);
+        if(!cr?.ohlcv&&!lazyFailed.has(c)){lazyFailed.add(c);await sl(300);cr=await fetchChartDirect(c);}
+        if(cr?.ohlcv){const s=globalMap.get(c);if(s){applyChart(s,cr);applyLazy(c);}}
+      }catch{}
+      lazyOn--;drainLazy();
+    })(code);
+  }
+}
+
+// ========== INDUSTRY BAR ==========
+let selInd='';
+function updateIndBar(){
+  const cfg=TAB_CFG[curTab],bar=$('indbar');
+  const counts=new Map();
+  for(const sub of cfg.subs){const sd=SUB[sub.id];if(!sd)continue;
+    for(const s of sd.all){const ind=s.industry||'';if(!ind)continue;counts.set(ind,(counts.get(ind)||0)+1);}
+  }
+  if(!counts.size){
+    const d=detStat;
+    if(!d.tot){bar.innerHTML='';return;}
+    const fin=(d.ok+d.ng)>=d.tot;
+    bar.innerHTML=fin
+      ?`<span style="color:#f87171;font-size:11px">⚠ 業種を取得できませんでした（個別ページ ${d.ng}/${d.tot} 件失敗）。プロキシ設定を確認して「更新」してください</span>`
+      :`<span style="color:#9ca3af;font-size:11px">⏳ 業種を取得中… ${d.ok+d.ng}/${d.tot}</span>`;
+    return;
+  }
+  const sorted=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+  const total=sorted.reduce((s,e)=>s+e[1],0);
+  let html=`<span class="ind-tag${selInd?'':' active'}" onclick="selInd='';fil()">全業種<span class="ic">${total}</span></span>`;
+  for(const[ind,cnt] of sorted){
+    html+=`<span class="ind-tag${selInd===ind?' active':''}" onclick="selInd=selInd==='${ind.replace(/'/g,"\\'")}' ? '' : '${ind.replace(/'/g,"\\'")}';fil()">${ind}<span class="ic">${cnt}</span></span>`;
+  }
+  bar.innerHTML=html;
+}
+
+// ========== FILTER ==========
+function fil(){
+  const q=$('q').value.toLowerCase(),m=$('mf').value,so=$('so').value;
+  const cfg=TAB_CFG[curTab];let total=0;
+  for(const sub of cfg.subs){
+    const sd=SUB[sub.id];if(!sd)continue;
+    let f=sd.all.filter(s=>{
+      if(q&&!s.code.includes(q)&&!(s.name||'').toLowerCase().includes(q)&&!(s.industry||'').toLowerCase().includes(q)&&!(s.biz||'').toLowerCase().includes(q))return false;
+      if(m&&!(s.market||'').includes(m))return false;
+      if(selInd&&(s.industry||'')!==selInd)return false;
+      return true;
+    });
+    if(so!=='default'){switch(so){
+      case'code':f.sort((a,b)=>a.code.localeCompare(b.code));break;
+      case'cd':f.sort((a,b)=>(b.chgPct||0)-(a.chgPct||0));break;
+      case'ca':f.sort((a,b)=>(a.chgPct||0)-(b.chgPct||0));break;
+      case'pa':f.sort((a,b)=>((a.per&&a.per>0)?a.per:9999)-((b.per&&b.per>0)?b.per:9999));break;
+      case'ba':f.sort((a,b)=>((a.pbr&&a.pbr>0)?a.pbr:9999)-((b.pbr&&b.pbr>0)?b.pbr:9999));break;
+      case'yd':f.sort((a,b)=>(b.yld||0)-(a.yld||0));break;
+      case'vol':f.sort((a,b)=>(b.volume||0)-(a.volume||0));break;
+    }}
+    sd.fil=f;total+=f.length;renderSub(sub.id,f);
+  }
+  $('cnt').textContent=total;updateIndBar();setupChartObs();
+}
+
+// ========== FETCH SUB ==========
+async function fetchSub(sub){
+  const sd=SUB[sub.id];
+  const ste=$('st-'+sub.id);if(ste)ste.textContent='取得中...';
+  const isRanking=/^2_/.test(sub.mode);
+  const isVol=sub.mode==='vol';
+  const isPts=/^pts_/.test(sub.mode);
+  // 共通リトライ付きフェッチ（3回まで、指数バックオフ）
+  const fxRetry=async(u,to=10000)=>{
+    for(let t=0;t<3;t++){
+      try{const r=await fx(u,to);if(r&&r.length>500)return r;}catch{}
+      if(t<2)await sl(500*(t+1));
+    }
+    return null;
+  };
+  let failedCnt=0; // 失敗ページ数（可視化用）
+  try{
+    let all=[];
+    if(isPts){
+      // PTS: 昼夜×3市場×maxPgページ、リトライ付き
+      const isUp=sub.mode==='pts_up';
+      const sessions=isUp?['pts_night_price_increase','pts_day_price_increase']:['pts_night_price_decrease','pts_day_price_decrease'];
+      const mkts=[1,2,3],urls=[];
+      for(const sess of sessions)for(const m of mkts)for(let p=1;p<=sub.maxPg;p++){
+        urls.push(`https://kabutan.jp/warning/${sess}?market=${m}`+(p>1?`&page=${p}`:''));
+      }
+      // 並列8、リトライ付き
+      const results=[];
+      for(let i=0;i<urls.length;i+=8){
+        const batch=urls.slice(i,i+8);
+        const rs=await Promise.allSettled(batch.map(u=>fxRetry(u,10000)));
+        results.push(...rs);
+        await sl(100);
+      }
+      const seen=new Set();
+      for(const r of results){
+        if(r.status!=='fulfilled'||!r.value){failedCnt++;continue;}
+        for(const s of parsePtsList(r.value)){if(!seen.has(s.code)){seen.add(s.code);all.push(s);}}
+      }
+      for(const s of all){s.ptsVol=s.volume||0;}
+      if(isUp)all.sort((a,b)=>(b.chgPct||0)-(a.chgPct||0));
+      else all.sort((a,b)=>(a.chgPct||0)-(b.chgPct||0));
+      all=all.slice(0,sub.maxN);
+    }else if(isVol||isRanking){
+      // ランキング: market=0 (全市場), 3ページずつ順次取得
+      const seen=new Set();
+      const mkUrl=p=>isVol
+        ?`https://kabutan.jp/warning/volume_ranking?market=0`+(p>1?`&page=${p}`:'')
+        :`https://kabutan.jp/warning/?mode=${sub.mode}&market=0&capitalization=-1`+(p>1?`&page=${p}`:'');
+      for(let pg=1;pg<=10&&all.length<sub.maxN;pg+=3){
+        const batch=[];for(let p=pg;p<pg+3&&p<=10;p++)batch.push(mkUrl(p));
+        const results=await Promise.allSettled(batch.map(u=>fxRetry(u,10000)));
+        let addedThisBatch=0;
+        for(const r of results){
+          if(r.status!=='fulfilled'||!r.value){failedCnt++;continue;}
+          for(const s of parseList(r.value)){if(!seen.has(s.code)){seen.add(s.code);all.push(s);addedThisBatch++;}}
+        }
+        lg(`Ranking pg${pg}-${pg+2}: +${addedThisBatch}件 累計${all.length}`);
+        if(all.length>=sub.maxN)break;
+        // このバッチで1件も増えなかった＝ページ枯れ or 全滅、次バッチも試すのは1回まで
+        if(addedThisBatch===0&&pg>=4)break;
+      }
+      if(isVol)all.sort((a,b)=>(b.volume||0)-(a.volume||0));
+      else if(sub.mode==='2_1')all.sort((a,b)=>(b.chgPct||0)-(a.chgPct||0));
+      else all.sort((a,b)=>(a.chgPct||0)-(b.chgPct||0));
+      all=all.slice(0,sub.maxN);
+    }else{
+      // 年初来高値/安値等 (mode 3_x)
+      // ★ kabutanの 3_3(高値) は stc=code&stm=0 を付けると空応答になる時期あり。
+      //   最小限のパラメータのみ使用（自然な日付降順で高値/安値銘柄が並ぶ）
+      const baseUrl=p=>`https://kabutan.jp/warning/?mode=${sub.mode}&market=0`+(p>1?`&page=${p}`:'');
+      // Page1: リトライ付きで確実に取得
+      let html1=await fxRetry(baseUrl(1),12000);
+      let parsed1=html1?parseList(html1):[];
+      // ★ フォールバック: 空応答時は capitalization=-1 付きで再試行
+      if(!parsed1.length){
+        const altUrl=`https://kabutan.jp/warning/?mode=${sub.mode}&market=0&capitalization=-1`;
+        lg(`${sub.label} page1が0件→フォールバックURL試行: ${altUrl}`);
+        html1=await fxRetry(altUrl,12000);
+        parsed1=html1?parseList(html1):[];
+      }
+      if(!html1){
+        lg(`❌ ${sub.label}: page1取得失敗（プロキシorネットワーク問題）`);
+        if(ste)ste.textContent='取得失敗 (page1)';
+        return [];
+      }
+      all=parsed1;
+      lg(`${sub.label} page1: ${all.length}件 (HTML ${html1.length}文字)`);
+      if(sub.maxN<9999)all=all.slice(0,sub.maxN);
+      // Page2以降: findNextに頼らず直接URL構築
+      if(sub.maxPg>1&&all.length>0&&all.length<sub.maxN){
+        const seen=new Set(all.map(s=>s.code));
+        const urls=[];for(let p=2;p<=sub.maxPg;p++)urls.push(baseUrl(p));
+        // 5並列ずつ、失敗ページはスキップして継続
+        let consecutiveEmpty=0;
+        for(let i=0;i<urls.length;i+=5){
+          if(all.length>=sub.maxN)break;
+          const batch=urls.slice(i,i+5);
+          const res=await Promise.allSettled(batch.map(u=>fxRetry(u,10000)));
+          let addedThisBatch=0;
+          for(const r of res){
+            if(r.status!=='fulfilled'||!r.value){failedCnt++;continue;}
+            let ns2=parseList(r.value).filter(s=>!seen.has(s.code));
+            if(!ns2.length)continue;
+            if(sub.maxN<9999){const rem=sub.maxN-all.length;if(rem<=0)continue;ns2=ns2.slice(0,rem);}
+            for(const s of ns2){seen.add(s.code);}
+            all=all.concat(ns2);addedThisBatch+=ns2.length;
+          }
+          lg(`${sub.label} pg${i+2}-${i+6}: +${addedThisBatch}件 累計${all.length}`);
+          // 連続2バッチ空 = ページ枯れ（正常終了）
+          if(addedThisBatch===0){consecutiveEmpty++;if(consecutiveEmpty>=2)break;}
+          else consecutiveEmpty=0;
+        }
+      }
+    }
+    if(failedCnt>0)lg(`⚠ ${sub.label}: ${failedCnt}ページ取得失敗（残りで代替）`);
+    if(!all.length){
+      if(ste)ste.textContent=failedCnt>0?`0件 (取得失敗${failedCnt}件)`:'0件';
+      return[];
+    }
+    sd.all=all;sd.fil=all;sd.map=new Map(all.map(s=>[s.code,s]));
+    for(const s of all)globalMap.set(s.code,s);
+    renderSub(sub.id,all);
+    if(ste)ste.textContent=all.length+'件 ✓';
+    lg(`[${sub.label}] ${all.length}`);
+    return all;
+  }catch(e){lg(`[${sub.label}] Err: ${e.message}`);if(ste)ste.textContent='取得失敗';return[];}
+}
+
+// ========== MAIN GO ==========
+async function go(){
+  if(loading)return;loading=true;
+  const myId=++goId;
+  const cancel=()=>myId!==goId;
+  const t0=performance.now();
+  try{
+  const cfg=TAB_CFG[curTab];
+  detLoaded=new Set();detStat={ok:0,ng:0,tot:0};selInd='';
+  buildContent(curTab);
+
+  if(loadedTabs.has(curTab)){
+    let total=0;
+    for(const sub of cfg.subs){const sd=SUB[sub.id];if(sd?.all?.length){renderSub(sub.id,sd.all);total+=sd.all.length;}}
+    $('cnt').textContent=total;$('tt').textContent=total;
+    lazyEnabled=true;lazyFailed=new Set(); // enable lazy for missing charts
+    updateIndBar();setupChartObs();
+    requestAnimationFrame(()=>{
+      for(const sub of cfg.subs){const sd=SUB[sub.id];if(!sd)continue;
+        for(const s of sd.all){if(!s.cd)continue;
+          const cv=$('cv-'+sub.id+'-'+s.code);
+          if(cv){const r=cv.getBoundingClientRect();if(r.width>0&&r.height>0)drawC(cv,s.cd);}
+        }
+      }
+    });
+    loading=false;$('spd').textContent='(キャッシュ)';return;
+  }
+
+  $('ov').style.display='flex';$('ltx').textContent=cfg.label+' 取得中...';$('pf').style.width='0%';
+  await Promise.allSettled(cfg.subs.map(s=>fetchSub(s)));
+  if(cancel()){loading=false;return;}
+  $('ov').style.display='none';
+
+  let total=0;const codes=new Set();
+  for(const sub of cfg.subs){const sd=SUB[sub.id];total+=sd.all.length;for(const s of sd.all)codes.add(s.code);}
+  $('cnt').textContent=total;$('tt').textContent=codes.size;
+  // Only cache tab if we got results (so empty tabs can be retried)
+  if(total>0)loadedTabs.add(curTab);
+  updateIndBar();setupChartObs();
+
+  const uCodes=[...codes];let done=0;const failedCodes=[];
+  lazyEnabled=false; // disable lazy during bulk fetch (avoid proxy competition)
+  const drawChartForCode=(code)=>{
+    if(cancel())return;
+    const s=globalMap.get(code);if(!s?.cd)return;
+    for(const sub of cfg.subs){const ss=SUB[sub.id]?.map?.get(code);if(ss){
+      ss.cd=s.cd;if(!ss.volume&&s.volume)ss.volume=s.volume;if(s.ptsVol&&!ss.ptsVol)ss.ptsVol=s.ptsVol;
+      patchCard(ss,sub.id);
+      const cv=$('cv-'+sub.id+'-'+code);
+      if(cv&&s.cd){requestAnimationFrame(()=>{const r=cv.getBoundingClientRect();if(r.width>0&&r.height>0)drawC(cv,s.cd);else setTimeout(()=>drawC(cv,s.cd),150);});}
+    }}
+  };
+  // Phase 1: BULK fetch via spark API (charts FIRST, no detail/news competing)
+  if(!cancel()){
+    lg(`Bulk chart: fetching ${uCodes.length} codes...`);
+    const bulkMap=await fetchChartsBulk(uCodes);
+    if(!cancel()){
+      for(const code of uCodes){
+        if(cancel())break;
+        const cr=bulkMap.get(code);
+        const s=globalMap.get(code);
+        if(s&&cr&&cr.ohlcv){applyChart(s,cr);drawChartForCode(code);}
+        else failedCodes.push(code);
+        done++;
+      }
+      $('ld').textContent=done-failedCodes.length;
+      $('pf').style.width=`${(done-failedCodes.length)/uCodes.length*100}%`;
+      lg(`Bulk done: ${done-failedCodes.length}/${uCodes.length} OK, ${failedCodes.length} missed`);
+    }
+  }
+  // Phase 2: Enable lazy fetch for remaining
+  // スクロール待ちではなく、失敗銘柄を全部lazyキューに突っ込む（drainLazyの並列度6で順次処理）
+  if(failedCodes.length&&!cancel()){
+    lg(`${failedCodes.length} charts → 個別取得キューに投入`);
+    lazyQ=new Set();lazyOn=0;lazyFailed=new Set();
+    lazyEnabled=true;
+    setupChartObs();
+    // バルクで取れなかった銘柄を即座にキュー投入（スクロール待ちしない）
+    for(const code of failedCodes){if(cancel())break;lazyFetch(code);}
+  }
+  // Phase 3: Detail + news AFTER chart loading starts (lower priority)
+  if(!cancel()){
+    const detP=fetchDetailAll(uCodes,cfg,cancel).then(()=>{if(!cancel()){updateIndBar();lg('Detail done');}});
+    const newsP=fetchNewsAll(uCodes,cfg,cancel);
+    await Promise.allSettled([detP,newsP]);
+  }
+  if(cancel())return;
+  updateIndBar();
+  const el=((performance.now()-t0)/1000).toFixed(1);
+  $('spd').textContent=`(${el}秒)`;lg(`Done ${el}s`);
+  }catch(e){if(!cancel()){lg(`go() error: ${e.message}`);$('ov').style.display='none';}}
+  finally{if(!cancel())loading=false;}
+}
+
+// ========== DETAIL FETCH ==========
+function applyDetail(code,d,cfg){
+  if(!d)return;
+  const s=globalMap.get(code);if(!s)return;
+  if(d.per!=null&&s.per==null)s.per=d.per;if(d.pbr!=null&&s.pbr==null)s.pbr=d.pbr;
+  if(d.yld!=null&&s.yld==null)s.yld=d.yld;if(d.industry)s.industry=d.industry;if(d.biz)s.biz=d.biz;if(d.name&&!s.name)s.name=d.name;
+  if(d.market&&(s.market==='東証'||!s.market))s.market=d.market;
+  if(d.mcap!=null)s.mcap=d.mcap;
+  for(const sub of cfg.subs){const ss=SUB[sub.id]?.map?.get(code);if(ss){
+    if(d.per!=null&&ss.per==null)ss.per=d.per;if(d.pbr!=null&&ss.pbr==null)ss.pbr=d.pbr;
+    if(d.yld!=null&&ss.yld==null)ss.yld=d.yld;if(d.industry)ss.industry=d.industry;if(d.biz)ss.biz=d.biz;if(d.name&&!ss.name)ss.name=d.name;
+    if(d.market&&(ss.market==='東証'||!ss.market))ss.market=d.market;
+    if(d.mcap!=null)ss.mcap=d.mcap;
+    patchCard(ss,sub.id);
+  }}
+}
+async function fetchDetailAll(codes,cfg,cancel){
+  detStat.tot=codes.length;
+  // 並列4、バッチ間80ms休止（Workerを詰まらせない）
+  for(let i=0;i<codes.length;i+=4){
+    if(cancel&&cancel())return;
+    await Promise.allSettled(codes.slice(i,i+4).map(async code=>{
+      if(cancel&&cancel())return;
+      if(detLoaded.has(code))return;detLoaded.add(code);
+      const d=await fetchDetail(code);
+      if(cancel&&cancel())return;
+      if(d&&d.industry)detStat.ok++;else detStat.ng++;
+      applyDetail(code,d,cfg);
+      if((detStat.ok+detStat.ng)%10===0)updateIndBar();
+    }));
+    if(i+4<codes.length)await sl(80);
+  }
+}
+
+// ========== FORCE REFRESH ==========
+function clearAllCache(){
+  loadedTabs.clear();
+  for(const k in SUB)delete SUB[k];
+  globalMap=new Map();chartCache={};
+  for(const k in newsCache)delete newsCache[k];
+  detLoaded=new Set();
+  lg('Cache cleared');
+}
+function forceRefresh(){
+  goId++;loading=false;
+  clearAllCache();
+  $('ov').style.display='none';
+  $('dt').textContent='📅 '+new Date().toLocaleDateString('ja');
+  go();
+}
+
+// ========== INIT ==========
+let lastDate=new Date().toDateString();
+$('dt').textContent='📅 '+new Date().toLocaleDateString('ja');updateProxyBtn();lg('Start (proxy: '+(getMyProxy()||'public')+')');go();
+let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(setupChartObs,200);});
+// Auto-detect date change (check every 60s)
+setInterval(()=>{
+  const today=new Date().toDateString();
+  if(today!==lastDate){lastDate=today;clearAllCache();lg('Date changed, cache cleared');$('dt').textContent='📅 '+new Date().toLocaleDateString('ja');}
+},60000);
+// Also check on tab visibility change (user returns to tab)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  const today=new Date().toDateString();
+  if(today!==lastDate){lastDate=today;clearAllCache();lg('Date changed, auto-refreshing');$('dt').textContent='📅 '+new Date().toLocaleDateString('ja');go();}
+});
+</script>
+</body>
+</html>
