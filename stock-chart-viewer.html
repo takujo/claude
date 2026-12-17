@@ -68,6 +68,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Goth
 .ind-tag:hover{background:#374151;color:#e0e0e0}
 .ind-tag.active{background:#3b82f622;color:#60a5fa;border-color:#3b82f6}
 .ind-tag .ic{font-weight:700;color:#60a5fa;margin-left:3px}
+.ind-tag .ir{font-weight:700;margin-left:4px}
+.ind-tag .ir.u{color:#f87171}.ind-tag .ir.d{color:#60a5fa}
+.ind-ctl{font-size:10px;color:#6b7280;align-self:center;margin-right:4px}
+.ind-ctl b{cursor:pointer;padding:1px 6px;border-radius:4px;margin-left:3px;background:#1f2937;color:#9ca3af;font-weight:400}
+.ind-ctl b.on{background:#3b82f622;color:#60a5fa}
+.fr input.num{width:66px}
+.fr label{font-size:10px;color:#9ca3af;display:flex;align-items:center;gap:3px}
+.wk{font-size:9px}
 @media(max-width:480px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -104,7 +112,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Goth
       <option value="cd">騰落率↓</option><option value="ca">騰落率↑</option>
       <option value="pa">PER↑割安順</option><option value="ba">PBR↑割安順</option>
       <option value="yd">利回り↓高配当順</option><option value="vol">出来高順</option>
+      <option value="pr">期間騰落率↓</option>
     </select>
+    <select id="pd" onchange="perN=+this.value;fil()" title="騰落率の期間（業種まとめ・並び替え・カードに反映）">
+      <option value="1">当日</option><option value="5">週間(5営業日)</option><option value="20">1ヶ月(20営業日)</option><option value="60">3か月(60営業日)</option>
+    </select>
+    <input class="num" type="number" step="any" id="fper" placeholder="PER≦" oninput="fil()" title="PERがこの値以下">
+    <input class="num" type="number" step="any" id="fpbr" placeholder="PBR≦" oninput="fil()" title="PBRがこの値以下">
+    <input class="num" type="number" step="any" id="fyld" placeholder="利回り≧%" oninput="fil()" title="配当利回りがこの値以上">
+    <label title="チェックなし: 指標が不明(赤字・未取得)の銘柄は、指標フィルター使用時に除外"><input type="checkbox" id="funk" onchange="fil()">不明も含む</label>
   </div>
 </div>
 <div class="ind-bar" id="indbar"></div>
@@ -632,7 +648,7 @@ function buildCard(d,s,subId){
 <div class="m"><div class="ml">利回り</div><div class="mv">${s.yld!=null?s.yld.toFixed(2)+'%':'---'}</div></div>
 <div class="m"><div class="ml">${volLabel}</div><div class="mv">${fV(volVal)}</div></div></div>
 <div class="cc"><canvas id="cv-${subId}-${s.code}" width="400" height="170"></canvas></div>
-<div class="cf"><span>MA:<span style="color:#ec4899">5</span> <span style="color:#f59e0b">25</span> <span style="color:#8b5cf6">75</span></span><span>→株探</span></div>
+<div class="cf"><span>MA:<span style="color:#ec4899">5</span> <span style="color:#f59e0b">25</span> <span style="color:#8b5cf6">75</span></span><span class="wk">${wkHtml(s)}</span><span>→株探</span></div>
 <div class="nw">${s.news?`<span class="nd">${s.news.date}</span><span class="nt">${s.news.title}</span>`:''}</div>`;
 }
 // Lightweight partial update (no full innerHTML rebuild)
@@ -656,6 +672,7 @@ function patchCard(s,subId){
   const cp=el.querySelector('.cp'),pcEl=el.querySelector('.pc');
   if(cp&&s.price){const pc=s.change>0?'pu':s.change<0?'pd':'pf';cp.className='cp '+pc;cp.textContent=s.price.toLocaleString();}
   if(pcEl&&(s.change||s.chgPct)){const pc=s.change>0?'pu':s.change<0?'pd':'pf',cs=s.change>=0?'+':'';pcEl.className='pc '+pc;pcEl.textContent=`${s.change?cs+s.change.toFixed(s.price>=1000?0:1):''}${s.chgPct?' ('+cs+s.chgPct.toFixed(2)+'%)':''}`;}
+  const wk=el.querySelector('.wk');if(wk)wk.innerHTML=wkHtml(s);
   // Update industry/market badge
   const ind=s.industry?`<span style="color:#60a5fa;font-size:9px">${s.industry}</span> `:'';
   const badges=el.querySelectorAll('.badge');
@@ -763,11 +780,21 @@ function drainLazy(){
 
 // ========== INDUSTRY BAR ==========
 let selInd='';
+let perN=1,indSort='avg';
+const PN_LABEL={1:'当日',5:'週間',20:'1ヶ月',60:'3か月'};
+function retN(s,n){const c=s.cd;if(!c||c.length<=n)return null;const a=c[c.length-1-n].close,b=c[c.length-1].close;return(a>0&&b>0)?(b/a-1)*100:null;}
+function perRet(s){return perN===1?(s.chgPct!=null?s.chgPct:retN(s,1)):retN(s,perN);}
+const fPct=v=>v==null?'---':(v>=0?'+':'')+v.toFixed(1)+'%';
+const pCls=v=>v==null?'':v>0?'pu':v<0?'pd':'';
+function wkHtml(s){const w=retN(s,5),m=retN(s,20);if(w==null&&m==null)return'';return `週<span class="${pCls(w)}">${fPct(w)}</span> 月<span class="${pCls(m)}">${fPct(m)}</span>`;}
 function updateIndBar(){
   const cfg=TAB_CFG[curTab],bar=$('indbar');
-  const counts=new Map();
+  const counts=new Map(); // ind -> {n,sum,rn,turn}
   for(const sub of cfg.subs){const sd=SUB[sub.id];if(!sd)continue;
-    for(const s of sd.all){const ind=s.industry||'';if(!ind)continue;counts.set(ind,(counts.get(ind)||0)+1);}
+    for(const s of sd.all){const ind=s.industry||'';if(!ind)continue;
+      let o=counts.get(ind);if(!o){o={n:0,sum:0,rn:0,turn:0};counts.set(ind,o);}
+      o.n++;const r=perRet(s);if(r!=null){o.sum+=r;o.rn++;}
+      if(s.volume&&s.price)o.turn+=s.volume*s.price;}
   }
   if(!counts.size){
     const d=detStat;
@@ -778,16 +805,29 @@ function updateIndBar(){
       :`<span style="color:#9ca3af;font-size:11px">⏳ 業種を取得中… ${d.ok+d.ng}/${d.tot}</span>`;
     return;
   }
-  const sorted=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
-  const total=sorted.reduce((s,e)=>s+e[1],0);
-  let html=`<span class="ind-tag${selInd?'':' active'}" onclick="selInd='';fil()">全業種<span class="ic">${total}</span></span>`;
-  for(const[ind,cnt] of sorted){
-    html+=`<span class="ind-tag${selInd===ind?' active':''}" onclick="selInd=selInd==='${ind.replace(/'/g,"\\'")}' ? '' : '${ind.replace(/'/g,"\\'")}';fil()">${ind}<span class="ic">${cnt}</span></span>`;
+  const avg=o=>o.rn?o.sum/o.rn:null;
+  const sorted=[...counts.entries()].sort((x,y)=>{
+    if(indSort==='cnt')return y[1].n-x[1].n;
+    const ax=avg(x[1]),ay=avg(y[1]);
+    return(ay==null?-1e9:ay)-(ax==null?-1e9:ax);
+  });
+  const total=sorted.reduce((t,e)=>t+e[1].n,0);
+  let html=`<span class="ind-ctl">業種(${PN_LABEL[perN]}) 並び:<b class="${indSort==='avg'?'on':''}" onclick="indSort='avg';updateIndBar()">平均騰落率</b><b class="${indSort==='cnt'?'on':''}" onclick="indSort='cnt';updateIndBar()">銘柄数</b></span>`;
+  html+=`<span class="ind-tag${selInd?'':' active'}" onclick="selInd='';fil()">全業種<span class="ic">${total}</span></span>`;
+  for(const[ind,o] of sorted){
+    const a2=avg(o),q=ind.replace(/'/g,"\\'");
+    const tip=`${PN_LABEL[perN]}の平均騰落率 ${fPct(a2)}（${o.rn}/${o.n}銘柄で算出）／売買代金合計 約${fV(o.turn)}円`;
+    html+=`<span class="ind-tag${selInd===ind?' active':''}" title="${tip}" onclick="selInd=selInd==='${q}' ? '' : '${q}';fil()">${ind}<span class="ic">${o.n}</span><span class="ir ${a2==null?'':a2>=0?'u':'d'}">${fPct(a2)}</span></span>`;
   }
   bar.innerHTML=html;
 }
 
 // ========== FILTER ==========
+// 指標・チャートが後から届いた時、フィルター/期間/並び替えが効いていれば再適用
+function refilIfNeeded(){
+  const act=['fper','fpbr','fyld'].some(id=>$(id).value!=='')||perN!==1||$('so').value==='pr';
+  if(act)fil();else updateIndBar();
+}
 function fil(){
   const q=$('q').value.toLowerCase(),m=$('mf').value,so=$('so').value;
   const cfg=TAB_CFG[curTab];let total=0;
@@ -797,6 +837,10 @@ function fil(){
       if(q&&!s.code.includes(q)&&!(s.name||'').toLowerCase().includes(q)&&!(s.industry||'').toLowerCase().includes(q)&&!(s.biz||'').toLowerCase().includes(q))return false;
       if(m&&!(s.market||'').includes(m))return false;
       if(selInd&&(s.industry||'')!==selInd)return false;
+      const lim=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v;};
+      const fp=lim('fper'),fb=lim('fpbr'),fy=lim('fyld'),unk=$('funk').checked;
+      const ck=(v,l,le)=>{if(l==null)return true;if(v==null)return unk;return le?v<=l:v>=l;};
+      if(!ck(s.per,fp,true)||!ck(s.pbr,fb,true)||!ck(s.yld,fy,false))return false;
       return true;
     });
     if(so!=='default'){switch(so){
@@ -807,6 +851,7 @@ function fil(){
       case'ba':f.sort((a,b)=>((a.pbr&&a.pbr>0)?a.pbr:9999)-((b.pbr&&b.pbr>0)?b.pbr:9999));break;
       case'yd':f.sort((a,b)=>(b.yld||0)-(a.yld||0));break;
       case'vol':f.sort((a,b)=>(b.volume||0)-(a.volume||0));break;
+      case'pr':f.sort((a,b)=>(perRet(b)??-1e9)-(perRet(a)??-1e9));break;
     }}
     sd.fil=f;total+=f.length;renderSub(sub.id,f);
   }
@@ -1010,6 +1055,7 @@ async function go(){
       $('ld').textContent=done-failedCodes.length;
       $('pf').style.width=`${(done-failedCodes.length)/uCodes.length*100}%`;
       lg(`Bulk done: ${done-failedCodes.length}/${uCodes.length} OK, ${failedCodes.length} missed`);
+      refilIfNeeded();
     }
   }
   // Phase 2: Enable lazy fetch for remaining
@@ -1024,7 +1070,7 @@ async function go(){
   }
   // Phase 3: Detail + news AFTER chart loading starts (lower priority)
   if(!cancel()){
-    const detP=fetchDetailAll(uCodes,cfg,cancel).then(()=>{if(!cancel()){updateIndBar();lg('Detail done');}});
+    const detP=fetchDetailAll(uCodes,cfg,cancel).then(()=>{if(!cancel()){refilIfNeeded();lg('Detail done');}});
     const newsP=fetchNewsAll(uCodes,cfg,cancel);
     await Promise.allSettled([detP,newsP]);
   }
