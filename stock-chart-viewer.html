@@ -691,6 +691,7 @@ function applyChart(s,cr){
 // ========== TAB SWITCH ==========
 function sw(tab){
   curTab=tab;
+  indSort=(tab==='up'||tab==='down')?'cnt':'avg';
   goId++; // cancel previous go()
   loading=false;
   lazyQ=new Set();lazyOn=0;lazyFailed=new Set();lazyEnabled=false; // clear lazy state
@@ -780,7 +781,7 @@ function drainLazy(){
 
 // ========== INDUSTRY BAR ==========
 let selInd='';
-let perN=1,indSort='avg';
+let perN=1,indSort='cnt'; // 値上がり/値下がりタブは銘柄数順、他タブは平均騰落率順(sw()で切替)
 const PN_LABEL={1:'当日',5:'週間',20:'1ヶ月',60:'3か月'};
 function retN(s,n){const c=s.cd;if(!c||c.length<=n)return null;const a=c[c.length-1-n].close,b=c[c.length-1].close;return(a>0&&b>0)?(b/a-1)*100:null;}
 function perRet(s){return perN===1?(s.chgPct!=null?s.chgPct:retN(s,1)):retN(s,perN);}
@@ -807,7 +808,12 @@ function updateIndBar(){
   }
   const avg=o=>o.rn?o.sum/o.rn:null;
   const sorted=[...counts.entries()].sort((x,y)=>{
-    if(indSort==='cnt')return y[1].n-x[1].n;
+    if(indSort==='cnt'){
+      if(y[1].n!==x[1].n)return y[1].n-x[1].n;
+      // 同数なら 値下がりタブは下げが大きい順、それ以外は上げが大きい順
+      const ax=avg(x[1]),ay=avg(y[1]),dir=curTab==='down'?-1:1;
+      return dir*((ay==null?-1e9*dir:ay)-(ax==null?-1e9*dir:ax));
+    }
     const ax=avg(x[1]),ay=avg(y[1]);
     return(ay==null?-1e9:ay)-(ax==null?-1e9:ax);
   });
