@@ -63,7 +63,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Goth
 .ov{position:fixed;inset:0;background:rgba(10,14,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
 .sp{width:40px;height:40px;border:3px solid #1f2937;border-top-color:#3b82f6;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.lt{margin-top:12px;color:#9ca3af;font-size:12px;text-align:center}
+.lt{margin-top:12px;color:#9ca3af;font-size:12px;text-align:center;white-space:pre-line;padding:0 16px}
 .pb{width:300px;height:4px;background:#1f2937;border-radius:2px;margin-top:8px;overflow:hidden}
 .pf2{height:100%;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:2px;transition:width .2s}
 .log{position:fixed;bottom:0;left:0;right:0;max-height:90px;overflow-y:auto;background:#0d1117ee;border-top:1px solid #1f2937;padding:4px 10px;font-size:9px;color:#6b7280;font-family:monospace;z-index:150;display:none}
@@ -1062,7 +1062,11 @@ async function go(){
     loading=false;$('spd').textContent='(キャッシュ)';return;
   }
 
-  $('ov').style.display='flex';$('ltx').textContent=cfg.label+' 取得中...';$('pf').style.width='0%';
+  $('ov').style.display='flex';$('ltx').textContent=cfg.label+' 取得中...'+(getMyProxy()?'':'\n⚠ 公開プロキシ使用中（不安定）');$('pf').style.width='0%';
+  // 20秒たっても終わらない時は原因を案内し、タップで閉じられるようにする
+  setTimeout(()=>{if(myId===goId&&$('ov').style.display!=='none'){
+    $('ltx').innerHTML=cfg.label+' 取得中…<br><span style="color:#fbbf24">時間がかかっています。公開プロキシが使えない可能性があります。<br>右上の「⚙プロキシ」で自前Workerを設定してください。<br>（この画面をタップすると閉じます）</span>';
+    $('ov').style.cursor='pointer';$('ov').onclick=()=>{$('ov').style.display='none';};}},20000);
   await Promise.allSettled(cfg.subs.map(s=>fetchSub(s)));
   if(cancel()){loading=false;return;}
   $('ov').style.display='none';
