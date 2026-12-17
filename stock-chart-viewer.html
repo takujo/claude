@@ -117,10 +117,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Kaku Goth
     <select id="pd" onchange="perN=+this.value;fil()" title="騰落率の期間（業種まとめ・並び替え・カードに反映）">
       <option value="1">当日</option><option value="5">週間(5営業日)</option><option value="20">1ヶ月(20営業日)</option><option value="60">3か月(60営業日)</option>
     </select>
-    <input class="num" type="number" step="any" id="fper" placeholder="PER≦" oninput="fil()" title="PERがこの値以下">
+    <select id="fper" onchange="fil()" title="PERがこの値以下"><option value="">PER:指定なし</option><option value="10">PER 10倍以下</option><option value="15">PER 15倍以下</option><option value="20">PER 20倍以下</option><option value="30">PER 30倍以下</option></select>
     <input class="num" type="number" step="any" id="fpbr" placeholder="PBR≦" oninput="fil()" title="PBRがこの値以下">
     <input class="num" type="number" step="any" id="fyld" placeholder="利回り≧%" oninput="fil()" title="配当利回りがこの値以上">
-    <label title="チェックなし: 指標が不明(赤字・未取得)の銘柄は、指標フィルター使用時に除外"><input type="checkbox" id="funk" onchange="fil()">不明も含む</label>
+    <span id="fst" style="font-size:10px;color:#9ca3af"></span><label title="チェックなし: 指標が不明(赤字・未取得)の銘柄は、指標フィルター使用時に除外"><input type="checkbox" id="funk" onchange="fil()">不明も含む</label>
   </div>
 </div>
 <div class="ind-bar" id="indbar"></div>
@@ -845,7 +845,7 @@ function fil(){
       if(selInd&&(s.industry||'')!==selInd)return false;
       const lim=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v;};
       const fp=lim('fper'),fb=lim('fpbr'),fy=lim('fyld'),unk=$('funk').checked;
-      const ck=(v,l,le)=>{if(l==null)return true;if(v==null)return unk;return le?v<=l:v>=l;};
+      const ck=(v,l,le)=>{if(l==null)return true;if(v==null){if(!s._det)return true;/*詳細取得中は残す*/ return unk;}return le?v<=l:v>=l;};
       if(!ck(s.per,fp,true)||!ck(s.pbr,fb,true)||!ck(s.yld,fy,false))return false;
       return true;
     });
@@ -862,6 +862,15 @@ function fil(){
     sd.fil=f;total+=f.length;renderSub(sub.id,f);
   }
   $('cnt').textContent=total;updateIndBar();setupChartObs();
+  // 指標フィルターの状況表示
+  const fst=$('fst');if(fst){
+    let pend=0,unkn=0,all=0;
+    const fOn=['fper','fpbr','fyld'].some(id=>$(id).value!=='');
+    if(fOn)for(const sub of cfg.subs){const sd=SUB[sub.id];if(!sd)continue;for(const s of sd.all){all++;
+      const miss=($('fper').value!==''&&s.per==null)||($('fpbr').value!==''&&s.pbr==null)||($('fyld').value!==''&&s.yld==null);
+      if(miss){if(s._det)unkn++;else pend++;}}}
+    fst.textContent=fOn?`${pend?`指標取得中${pend}件 `:''}${unkn?`指標不明${unkn}件${$('funk').checked?'(含む)':'(除外)'}`:''}`:'';
+  }
 }
 
 // ========== FETCH SUB ==========
@@ -1104,6 +1113,10 @@ function applyDetail(code,d,cfg){
     patchCard(ss,sub.id);
   }}
 }
+function markDet(code,cfg){
+  const g=globalMap.get(code);if(g)g._det=true;
+  for(const sub of cfg.subs){const ss=SUB[sub.id]?.map?.get(code);if(ss)ss._det=true;}
+}
 async function fetchDetailAll(codes,cfg,cancel){
   detStat.tot=codes.length;
   // 並列4、バッチ間80ms休止（Workerを詰まらせない）
@@ -1115,6 +1128,7 @@ async function fetchDetailAll(codes,cfg,cancel){
       const d=await fetchDetail(code);
       if(cancel&&cancel())return;
       if(d&&d.industry)detStat.ok++;else detStat.ng++;
+      markDet(code,cfg);
       applyDetail(code,d,cfg);
       if((detStat.ok+detStat.ng)%10===0)updateIndBar();
     }));
