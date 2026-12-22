@@ -256,20 +256,32 @@ async function fetchChartsBulk(codes,CHUNK=40){
       const url=`https://${host}/v8/finance/spark?symbols=${syms}&range=1y&interval=1d&${_cb()}`;
       try{
         const txt=await fx(url,15000);
-        const items=JSON.parse(txt)?.spark?.result||[];
+        const J=JSON.parse(txt);
+        // 返却形式が2種類ある: 旧 {spark:{result:[{symbol,response:[{timestamp,indicators}]}]}} / 新 {"7203.T":{timestamp,close,...}}
+        const items=[];
+        if(J?.spark?.result){
+          for(const item of J.spark.result){
+            const resp=item.response?.[0];if(!item.symbol||!resp?.timestamp?.length)continue;
+            items.push({code:item.symbol.replace('.T',''),ts:resp.timestamp,cl:resp.indicators?.quote?.[0]?.close||[],meta:resp.meta||{}});
+          }
+        }else if(J&&typeof J==='object'){
+          for(const k of Object.keys(J)){
+            const v=J[k];if(!v||!Array.isArray(v.timestamp)||!Array.isArray(v.close))continue;
+            items.push({code:String(v.symbol||k).replace('.T',''),ts:v.timestamp,cl:v.close,
+              meta:{regularMarketPrice:v.fulldayPrice,chartPreviousClose:v.chartPreviousClose}});
+          }
+        }
         let cnt=0;
         for(const item of items){
-          const code=item.symbol?.replace('.T','');if(!code)continue;
-          const resp=item.response?.[0];if(!resp?.timestamp?.length)continue;
-          const ts=resp.timestamp,cl=resp.indicators?.quote?.[0]?.close||[];
-          if(!cl.length)continue;
+          const code=item.code,ts=item.ts,cl=item.cl;
+          if(!code||!ts.length||!cl.length)continue;
           const ohlcv=[];
           for(let j=0;j<ts.length;j++){
             if(cl[j]==null)continue;
             const prev=j>0&&cl[j-1]!=null?cl[j-1]:cl[j];
             ohlcv.push({date:new Date(ts[j]*1000),open:prev,high:Math.max(prev,cl[j]),low:Math.min(prev,cl[j]),close:cl[j],vol:0});
           }
-          if(ohlcv.length>0){chartCache[code]={ohlcv,meta:resp.meta||{}};got.set(code,chartCache[code]);cnt++;}
+          if(ohlcv.length>0){chartCache[code]={ohlcv,meta:item.meta||{}};got.set(code,chartCache[code]);cnt++;}
         }
         if(cnt>0){yfHostIdx=YF_HOSTS.indexOf(host);return true;}
       }catch(e){}
@@ -647,7 +659,7 @@ function drawC(cv,data){
   ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='left';ctx.fillText(fP(lp),W-R+2,ly+3);
 }
 function drawE(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#374151';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('⏳',rw/2,rh/2);}
-function drawNone(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#6b7280';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('チャート取得不可（上の「🔁 再取得」で再試行）',rw/2,rh/2);}
+function drawNone(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#6b7280';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('チャートなし（Yahooにデータなし・新規上場など）',rw/2,rh/2);}
 function ns(rng,t){const r=rng/t,m=Math.pow(10,Math.floor(Math.log10(r))),n=r/m;return(n<=1.5?1:n<=3?2:n<=7?5:10)*m;}
 function fP(p){return p>=1000?p.toLocaleString('ja',{maximumFractionDigits:0}):p>=100?p.toFixed(1):p.toFixed(2);}
 
