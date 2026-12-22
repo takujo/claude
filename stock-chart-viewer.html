@@ -135,6 +135,7 @@ body{-webkit-text-size-adjust:100%;padding-left:env(safe-area-inset-left);paddin
     <span>銘柄: <span class="c" id="cnt">-</span></span>
     <span>チャート: <span class="c" id="ld">0</span>/<span id="tt">0</span></span>
     <span id="spd" style="color:#4b5563"></span>
+    <button class="btn" id="rtb" style="display:none" onclick="retryMissing()" title="チャートが出ていない銘柄を再取得">🔁 チャート再取得</button>
   </div>
   <div class="fr">
     <input type="text" id="q" placeholder="🔍 コード・銘柄名・業種" oninput="fil()">
@@ -244,9 +245,9 @@ let yfHostIdx=0;
 
 // === BULK fetch via spark API ===
 // 40銘柄/chunk, 並列3, 失敗chunkは1回リトライ。Yahooのレート制限を回避。
-async function fetchChartsBulk(codes){
+async function fetchChartsBulk(codes,CHUNK=40){
   const got=new Map();
-  const CHUNK=40,PARALLEL=3;
+  const PARALLEL=3;
   const chunks=[];for(let i=0;i<codes.length;i+=CHUNK)chunks.push(codes.slice(i,i+CHUNK));
   let chunkIdx=0,failedChunks=[];
   async function processChunk(chunk,isRetry){
@@ -646,6 +647,7 @@ function drawC(cv,data){
   ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.textAlign='left';ctx.fillText(fP(lp),W-R+2,ly+3);
 }
 function drawE(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#374151';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('⏳',rw/2,rh/2);}
+function drawNone(c){const ctx=c.getContext('2d'),dpr=devicePixelRatio||1,r=c.getBoundingClientRect();let rw=r.width,rh=r.height;if(rw<10){rw=400;rh=170;}c.width=rw*dpr;c.height=rh*dpr;ctx.scale(dpr,dpr);ctx.fillStyle='#111827';ctx.fillRect(0,0,rw,rh);ctx.fillStyle='#6b7280';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('チャート取得不可（上の「🔁 再取得」で再試行）',rw/2,rh/2);}
 function ns(rng,t){const r=rng/t,m=Math.pow(10,Math.floor(Math.log10(r))),n=r/m;return(n<=1.5?1:n<=3?2:n<=7?5:10)*m;}
 function fP(p){return p>=1000?p.toLocaleString('ja',{maximumFractionDigits:0}):p>=100?p.toFixed(1):p.toFixed(2);}
 
@@ -764,6 +766,7 @@ function setupChartObs(){
       if(!e.isIntersecting)continue;
       const cv=e.target,code=cv.id.split('-').pop(),s=globalMap.get(code);
       if(s?.cd){drawC(cv,s.cd);chartObs.unobserve(cv);}
+      else if(s?._cfail){drawNone(cv);}
       else{drawE(cv);if(lazyEnabled)lazyFetch(code);}
     }
   },{rootMargin:'300px'});
@@ -794,7 +797,41 @@ function applyLazy(c){
   }}
   let cnt=0;
   for(const sub of cfg.subs){const sd=SUB[sub.id];if(sd)for(const st of sd.all)if(st.cd)cnt++;}
-  $('ld').textContent=cnt;
+  $('ld').textContent=cnt;updRetryBtn();
+}
+// ========== チャート未取得銘柄の再取得 ==========
+let retrying=false;
+function missingCodes(){const set=new Set();const cfg=TAB_CFG[curTab];
+  for(const sub of cfg.subs){const sd=SUB[sub.id];if(sd)for(const st of sd.all)if(!st.cd)set.add(st.code);}
+  return [...set];}
+function updRetryBtn(){const b=$('rtb');if(!b)return;const n=missingCodes().length;
+  b.style.display=n?'':'none';b.textContent=retrying?'⏳ 再取得中...':`🔁 チャート再取得(${n})`;}
+async function retryMissing(){
+  if(retrying)return;retrying=true;
+  try{
+    let codes=missingCodes();if(!codes.length)return;
+    for(const c of codes){const g=globalMap.get(c);if(g)g._cfail=false;}
+    updRetryBtn();lg(`チャート再取得: ${codes.length}件`);
+    // 1) 小さい塊(10銘柄)で再取得: 不正な銘柄1つで塊ごと落ちるのを避ける
+    const bm=await fetchChartsBulk(codes,10);
+    for(const c of codes){const cr=bm.get(c),g=globalMap.get(c);if(g&&cr?.ohlcv){applyChart(g,cr);applyLazy(c);}}
+    // 2) まだ無い銘柄は個別取得(Yahooの両ホストを試す)
+    codes=missingCodes();
+    for(let i=0;i<codes.length;i+=4){
+      await Promise.allSettled(codes.slice(i,i+4).map(async c=>{
+        let cr=null;
+        for(let k=0;k<2&&!cr;k++){yfHostIdx=(yfHostIdx+k)%YF_HOSTS.length;cr=await fetchChartDirect(c);}
+        const g=globalMap.get(c);if(g&&cr?.ohlcv){applyChart(g,cr);applyLazy(c);}
+      }));
+      await sl(150);
+    }
+    // 3) それでも取れない銘柄は「取得不可」と明示（⏳のまま放置しない）
+    const cfg=TAB_CFG[curTab];
+    for(const c of missingCodes()){const g=globalMap.get(c);if(g)g._cfail=true;
+      for(const sub of cfg.subs){const cv=$('cv-'+sub.id+'-'+c);if(cv)drawNone(cv);}}
+    lg(`チャート再取得 完了: 未取得 ${missingCodes().length}件`);
+  }catch(e){lg('retryMissing error: '+e.message);}
+  finally{retrying=false;updRetryBtn();}
 }
 function drainLazy(){
   while(lazyOn<6&&lazyQ.size>0){
@@ -1126,7 +1163,9 @@ async function go(){
     await Promise.allSettled([detP,newsP]);
   }
   if(cancel())return;
-  updateIndBar();
+  updateIndBar();updRetryBtn();
+  // 未取得が残っていれば3秒後に自動で1回再取得
+  setTimeout(()=>{if(!cancel()&&missingCodes().length)retryMissing();},3000);
   const el=((performance.now()-t0)/1000).toFixed(1);
   $('spd').textContent=`(${el}秒)`;lg(`Done ${el}s`);
   }catch(e){if(!cancel()){lg(`go() error: ${e.message}`);$('ov').style.display='none';}}
